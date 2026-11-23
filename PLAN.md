@@ -339,3 +339,46 @@ GPU-hours, E5 ≤ 8 GPU-hours.
    (a blank window ties them all exactly); left paddings that cannot fit any
    string of the type are not tried; if no complete string survives, A1 answers
    with draws from the prior and the count is recorded.
+
+## Deviation 2026-11-23 (2): the redactor's padding and E4's sources (before any E4 or E6 run)
+
+1. **Padding quantum.** An image carries no font, so the width quantum is 2 ×
+   the box height (for Liberation Sans about 4.6 average character advances;
+   rule 6 said 4). Padding extends only over background (to the right first, then
+   left): padding over a following word would destroy it, and when text follows
+   the secret on the same line its position shows the width anyway. The
+   redactor reports per box whether the full padding was possible. E6 places
+   secrets at the end of their line, as in a form field.
+2. **Box growth.** Before padding, each box grows one pixel at a time on every
+   side whose one-pixel ring is not background, up to half the box height, so the
+   secret's descenders and anti-aliased edges are covered (rule 2). The verifier
+   checks the same ring.
+3. **E4's 500 pixelproof outputs** are made by redacting 500 source documents
+   that each carry one leak channel with the secret visible (50 each of: PNG text
+   chunk, JPEG with EXIF thumbnail, PNG XMP, PDF live text, PDF text with an
+   annotation, PDF image with an OCR text layer, PDF page thumbnail, PDF with an
+   incremental update, PDF Info dictionary, PDF hidden optional-content layer), so
+   the outputs show that every channel is removed, not only that a clean input
+   stays clean. Image boxes are the secret's text box with up to 2 px of random
+   tightening per side (a user's imprecise selection); PDF boxes come from
+   `--find` on the secret. Rule 2 is checked against ground truth: the pixels that
+   differ between the source rendered with and without the secret must all lie
+   inside the output's boxes.
+4. **H10's attack input** is the crop of each output box with a 4 px margin; A1
+   is run as a mosaic search with one block per box height, and A2 with the mosaic
+   model, against A0 on the same strings, per type.
+
+## Amendment 2026-11-23: H11b (before any E6 run on held-out documents)
+
+A dev-set check of E6's mechanics (dev strings only, not recorded) showed that in a
+proportional font a tight box gives the exact length only about 40% of the time
+(characters differ in width), so H11's control condition (≥ 80% exact) is unlikely
+to hold; H11 stays as written and will be judged by its rule. Padding roughly
+doubled the length error on dev. This is added, chosen after that dev check and
+reported as such:
+
+- **H11b. Padding at least doubles the length error.** In E6, for both `email`
+  and `name`, pooled over the four font sizes: the tight-box attack is within one
+  character of the length for ≥ 80% of documents (control), and the mean
+  absolute length error on pixelproof's boxes is at least twice that on tight
+  boxes. Supported only if both hold for both types.

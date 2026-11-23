@@ -17,7 +17,7 @@ classifiers = [
   "Topic :: Security",
   "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
-dependencies = ["numpy", "pillow"]
+dependencies = ["numpy", "pillow", "pypdfium2"]
 
 [project.urls]
 Source = "https://github.com/aaditripi18/pixelproof"
@@ -26,11 +26,17 @@ Source = "https://github.com/aaditripi18/pixelproof"
 dev = ["pytest"]
 attack = ["torch"]
 
+[project.scripts]
+pixelproof = "pixelproof.cli:main"
+
 [tool.setuptools.dynamic]
 version = { attr = "pixelproof.__version__" }
 
 [tool.setuptools.packages.find]
 include = ["pixelproof*"]
+
+[tool.setuptools.package-data]
+pixelproof = ["fonts/*.ttf", "fonts/licences/*.txt", "names/*.tsv", "models/*.pt"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

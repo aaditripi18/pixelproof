@@ -46,7 +46,8 @@ def bootstrap_mean_ci(x: np.ndarray, seed: int = 0, boot: int = BOOT) -> tuple[f
 
 def score(preds: list[list[str]], truths: list[str]) -> dict:
     """preds[i] = ranked guesses (top-1 first, up to 5) for truths[i]."""
-    acc = np.array([char_accuracy(p[0], t) if p else 0.0 for p, t in zip(preds, truths)])
+    # rounded once here, so verdicts recomputed from the ledger use exactly the recorded values
+    acc = np.array([round(char_accuracy(p[0], t), 6) if p else 0.0 for p, t in zip(preds, truths)])
     e1 = sum(bool(p) and p[0] == t for p, t in zip(preds, truths))
     e5 = sum(t in p[:5] for p, t in zip(preds, truths))
     return {"n": len(truths), "char_acc": float(acc.mean()), "per_string": acc.tolist(), "exact1": e1, "exact5": e5}
