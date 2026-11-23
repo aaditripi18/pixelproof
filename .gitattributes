@@ -4,3 +4,4 @@
 *.pdf binary
 *.ttf binary
 *.otf binary
+pixelproof/fonts/** -text
