@@ -65,9 +65,9 @@ def main(argv=None) -> None:
                 cell[name + "_within1"] = float((err <= 1).mean())
                 cell[name + "_mae"] = float(err.mean())
             cell["distinct_widths_pixelproof"] = len({r[2] for r in held})
-            res[kind][size] = cell
+            res[kind][str(size)] = cell
         hashes[kind] = ledger.sha256_strings(S.stream(kind, "heldout", a.n, offset=6))
-        res[kind]["pooled"] = {m: float(np.mean([res[kind][s][m] for s in SIZES]))
+        res[kind]["pooled"] = {m: float(np.mean([res[kind][str(s)][m] for s in SIZES]))
                                for m in ("tight", "pixelproof", "tight_within1", "pixelproof_within1", "tight_mae",
                                          "pixelproof_mae")}
     ledger.record("e6_length", {"n_dev": a.n_dev, "n": a.n, "sizes": list(SIZES), "seed": SEED, "offset": 6},
