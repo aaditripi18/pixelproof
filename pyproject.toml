@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=84.1"]  # older releases carry advisories (pip-audit, CI job "security")
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pixelproof"
+dynamic = ["version"]
+description = "Measure how recoverable pixelated or blurred text is, and redact without leaking."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [{ name = "Aaditya Tripathi" }]
+keywords = ["redaction", "pixelation", "privacy", "ocr", "deep learning", "security"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Operating System :: OS Independent",
+  "Topic :: Security",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = ["numpy", "pillow"]
+
+[project.urls]
+Source = "https://github.com/aaditripi18/pixelproof"
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.setuptools.dynamic]
+version = { attr = "pixelproof.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["pixelproof*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

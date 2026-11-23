@@ -1,0 +1,65 @@
+{
+ "hypotheses": [
+  {
+   "evidence": "its experiment has no ledger line",
+   "id": "H1",
+   "verdict": "not judged"
+  },
+  {
+   "evidence": "its experiment has no ledger line",
+   "id": "H2",
+   "verdict": "not judged"
+  },
+  {
+   "evidence": "its experiment has no ledger line",
+   "id": "H3",
+   "verdict": "not judged"
+  },
+  {
+   "evidence": "its experiment has no ledger line",
+   "id": "H4",
+   "verdict": "not judged"
+  },
+  {
+   "evidence": "its experiment has no ledger line",
+   "id": "H5",
+   "verdict": "not judged"
+  },
+  {
+   "evidence": "its experiment has no ledger line",
+   "id": "H6",
+   "verdict": "not judged"
+  },
+  {
+   "evidence": "its experiment has no ledger line",
+   "id": "H7",
+   "verdict": "not judged"
+  },
+  {
+   "evidence": "its experiment has no ledger line",
+   "id": "H8",
+   "verdict": "not judged"
+  },
+  {
+   "evidence": "its experiment has no ledger line",
+   "id": "H9",
+   "verdict": "not judged"
+  },
+  {
+   "evidence": "its experiment has no ledger line",
+   "id": "H10",
+   "verdict": "not judged"
+  },
+  {
+   "evidence": "its experiment has no ledger line",
+   "id": "H11",
+   "verdict": "not judged"
+  },
+  {
+   "evidence": "its experiment has no ledger line",
+   "id": "H12",
+   "verdict": "not judged"
+  }
+ ],
+ "runs": []
+}

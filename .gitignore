@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.egg-info/
+build/
+.pytest_cache/
+.coverage
+*.log
+node_modules/
+.vercel/
+.env*
+# downloaded fonts and name lists: fetched and verified by SHA-256 from data/registry.json
+data/raw/
+# generated image sets and model weights: release assets with hashes in an index file
+data/generated/
+results/models/
