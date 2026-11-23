@@ -36,8 +36,7 @@ def main(argv=None) -> None:
                          "a1_exact1": r["a1"]["exact1"], "seconds": round(r["a1"]["seconds"], 1),
                          "fallbacks": r["a1"]["fallbacks"]})
             with open(partial, "a", encoding="utf-8") as f:
-                f.write(json.dumps(rows[-1]) + "
-")
+                f.write(json.dumps(rows[-1]) + "\n")
             print(f'{r["key"]:40s} a0 {r["a0"]["char_acc"]:.2f} a1 {r["a1"]["char_acc"]:.2f} '
                   f'ex {r["a1"]["exact1"]}/{a.n} {r["a1"]["seconds"]:.0f}s', flush=True)
     rows.sort(key=lambda r: r["key"])
