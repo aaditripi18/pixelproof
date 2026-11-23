@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src &#x27;none&#x27;; script-src &#x27;self&#x27;; style-src &#x27;self&#x27;; img-src &#x27;self&#x27; data: blob:; connect-src &#x27;none&#x27;; form-action &#x27;none&#x27;; base-uri &#x27;none&#x27;; manifest-src &#x27;self&#x27;">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="A pre-registered map of when pixelated or blurred text can be read back, and a local redactor that verifies it does not leak.">
+<title>pixelproof: when is pixelated text safe?</title>
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/theme.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap">
+<a class="brand" href="index.html">pixel<span>proof</span></a>
+<nav class="links" aria-label="Main"><a href="index.html" aria-current="page">Findings</a><a href="redact.html">Redact an image</a><a href="https://github.com/aaditripi18/pixelproof">Code</a><button class="theme-toggle" id="theme-toggle" type="button">Theme</button></nav>
+</div></header>
+<main id="main"><div class="wrap"><p class="kicker">Redaction, measured</p>
+<h1>When is pixelated text safe?</h1>
+<p class="lede">People hide card numbers, keys, emails and names by pixelating or blurring them. Both operations are
+deterministic, so the text can often be read back. pixelproof measures where that stops working, with a learned
+attack and a search attack on every setting, and redacts with a solid fill that it checks before handing back.</p>
+<h2 id="hypotheses">Pre-registered hypotheses</h2><p>Every decision rule was committed in <a href="https://github.com/aaditripi18/pixelproof/blob/main/PLAN.md">PLAN.md</a> before the run it governs. Verdicts are computed from the ledger and never reworded.</p><div class="table-wrap"><table><thead><tr><th scope="col">Hypothesis</th><th scope="col">Verdict</th><th scope="col">Evidence (generated from the ledger)</th></tr></thead><tbody><tr><td>H1</td><td class="verdict v-not-judged">not judged</td><td>its experiment has no ledger line yet</td></tr><tr><td>H2</td><td class="verdict v-not-judged">not judged</td><td>its experiment has no ledger line yet</td></tr><tr><td>H3</td><td class="verdict v-not-judged">not judged</td><td>its experiment has no ledger line yet</td></tr><tr><td>H4</td><td class="verdict v-not-judged">not judged</td><td>its experiment has no ledger line yet</td></tr><tr><td>H5</td><td class="verdict v-not-judged">not judged</td><td>its experiment has no ledger line yet</td></tr><tr><td>H6</td><td class="verdict v-not-judged">not judged</td><td>its experiment has no ledger line yet</td></tr><tr><td>H7</td><td class="verdict v-not-judged">not judged</td><td>its experiment has no ledger line yet</td></tr><tr><td>H8</td><td class="verdict v-not-judged">not judged</td><td>its experiment has no ledger line yet</td></tr><tr><td>H9</td><td class="verdict v-not-judged">not judged</td><td>its experiment has no ledger line yet</td></tr><tr><td>H10</td><td class="verdict v-not-judged">not judged</td><td>its experiment has no ledger line yet</td></tr><tr><td>H11</td><td class="verdict v-not-judged">not judged</td><td>its experiment has no ledger line yet</td></tr><tr><td>H11b</td><td class="verdict v-not-judged">not judged</td><td>its experiment has no ledger line yet</td></tr><tr><td>H12</td><td class="verdict v-not-judged">not judged</td><td>its experiment has no ledger line yet</td></tr></tbody></table></div><h2 id="redactor">The redactor</h2>
+<p>A command-line tool and a <a href="redact.html">browser page</a>. Each box grows until no ink of the secret
+touches its edge, is widened over background to a multiple of twice its height (so its width says less about the
+length), and is filled with one solid colour. Images come back as fresh PNGs holding pixel data only; PDFs are
+rasterised and written back as image-only pages, so no text layer, annotation, thumbnail, metadata or earlier
+revision survives. Then the output is verified.</p>
+<pre><code>pip install "pixelproof @ git+https://github.com/aaditripi18/pixelproof"
+pixelproof redact scan.pdf scan-redacted.pdf --find "4[0-9 ]{18}"
+pixelproof redact shot.png shot-redacted.png --box 120,40,230,24
+pixelproof verify shot-redacted.png --box 120,40,240,24 --secret "4111 1111 1111 1111"</code></pre>
+<h2 id="prior">Prior work</h2>
+<p>The attack is not new. pixelproof adds a pre-registered map across every setting for a learned and a search
+attack, and a redactor whose definition of safe is written down and tested.</p>
+<ul><li>Hill, Zhou, Saul, Shacham. <a href="https://petsymposium.org/popets/2016/popets-2016-0047.php">On the (In)effectiveness of Mosaicing and Blurring as Tools for Document Redaction</a>. PoPETs 2016(4):403-417.</li><li>McPherson, Shokri, Shmatikov. <a href="https://arxiv.org/abs/1609.00408">Defeating Image Obfuscation with Deep Learning</a>. arXiv:1609.00408, 2016.</li><li>Mellema. <a href="https://github.com/spipm/Depixelization_poc">Depix</a>. 2020.</li><li>Petro (Bishop Fox). <a href="https://bishopfox.com/blog/unredacter-tool-never-pixelation">Unredacter</a>. 2022.</li><li>Garske, Noack. <a href="https://dl.gi.de/items/d8861544-22ae-4058-9fd9-f0a3bd8c7cb0">Recovering information from pixelized credentials</a>. GI Sicherheit 2022.</li><li>Garske, Noack. <a href="https://dl.gi.de/items/2d29272a-dcee-4911-9b17-c14b9326e1af">Revisiting the privacy of censored credentials</a>. INFORMATIK 2022.</li><li>Trippe, Genzel, Macdonald, März. <a href="https://arxiv.org/abs/2211.10103">Let&#x27;s Enhance: A Deep Learning Approach to Extreme Deblurring of Text Images</a>. Inverse Problems and Imaging 17(5), 2023.</li><li>Bland, Iyer, Levchenko. <a href="https://petsymposium.org/popets/2023/popets-2023-0069.php">Story Beyond the Eye: Glyph Positions Break PDF Text Redaction</a>. PoPETs 2023.</li><li>Beltrame et al.. <a href="https://arxiv.org/abs/2404.12991">RedactBuster: Entity Type Recognition from Redacted Documents</a>. arXiv:2404.12991, 2024.</li></ul></div></main><footer><div class="wrap">
+<span>pixelproof  &middot; MIT licence &middot; every number generated from the
+<a href="https://github.com/aaditripi18/pixelproof/blob/main/results/ledger.jsonl">experiment ledger</a></span>
+<span><a href="https://github.com/aaditripi18/pixelproof/blob/main/PLAN.md">Pre-registration</a> &middot;
+<a href="https://github.com/aaditripi18/pixelproof/blob/main/docs/RESULTS.md">Results</a> &middot;
+<a href="https://github.com/aaditripi18/pixelproof/blob/main/docs/FINDINGS.md">Findings</a></span>
+</div></footer>
+</body>
+</html>
