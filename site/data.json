@@ -36,9 +36,9 @@
    "verdict": "not judged"
   },
   {
-   "evidence": "its experiment has no ledger line yet",
+   "evidence": "share of single-character substitutions that change the mosaic: 4 px 100.0%, 6 px 100.0%, 8 px 100.0%, 10 px 99.9%, 12 px 99.7%, 16 px 99.1%, 20 px 98.1%, 24 px 97.1% (rule: >= 90% at every block size)",
    "id": "H8",
-   "verdict": "not judged"
+   "verdict": "supported"
   },
   {
    "evidence": "its experiment has no ledger line yet",
@@ -51,14 +51,14 @@
    "verdict": "not judged"
   },
   {
-   "evidence": "its experiment has no ledger line yet",
+   "evidence": "email: exact length from tight boxes 37.0%, from pixelproof's 18.6%; name: exact length from tight boxes 44.2%, from pixelproof's 22.7% (rule: tight >= 80% and pixelproof <= 25% for both)",
    "id": "H11",
-   "verdict": "not judged"
+   "verdict": "not supported"
   },
   {
-   "evidence": "its experiment has no ledger line yet",
+   "evidence": "email: tight within one character 85.8%, mean length error 0.79 tight vs 1.59 pixelproof; name: tight within one character 92.5%, mean length error 0.63 tight vs 1.23 pixelproof (rule: >= 80% within one, error at least doubled, both types)",
    "id": "H11b",
-   "verdict": "not judged"
+   "verdict": "not supported"
   },
   {
    "evidence": "its experiment has no ledger line yet",
@@ -70,6 +70,14 @@
   {
    "commit": "64ffe8b",
    "experiment": "dev_survey_beam32"
+  },
+  {
+   "commit": "de60444",
+   "experiment": "e3_information"
+  },
+  {
+   "commit": "a06078a",
+   "experiment": "e6_length"
   }
  ]
 }
