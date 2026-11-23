@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src &#x27;none&#x27;; script-src &#x27;self&#x27;; style-src &#x27;self&#x27;; img-src &#x27;self&#x27; data: blob:; connect-src &#x27;none&#x27;; form-action &#x27;none&#x27;; base-uri &#x27;none&#x27;; manifest-src &#x27;self&#x27;">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Redact text in an image with a solid fill, in your browser. Nothing is uploaded.">
+<title>pixelproof: redact an image in your browser</title>
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/theme.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap">
+<a class="brand" href="index.html">pixel<span>proof</span></a>
+<nav class="links" aria-label="Main"><a href="index.html">Findings</a><a href="redact.html" aria-current="page">Redact an image</a><a href="https://github.com/aaditripi18/pixelproof">Code</a><button class="theme-toggle" id="theme-toggle" type="button">Theme</button></nav>
+</div></header>
+<main id="main"><div class="wrap">
+<p class="kicker">Runs entirely in this page</p>
+<h1>Redact an image</h1>
+<p class="lede">Open a screenshot or scan, drag a box over each secret, and download the redacted PNG. The page has
+no server: its security policy blocks every network request, so the image never leaves your browser.</p>
+<div class="tool">
+<div class="row"><label for="file"><b>Image</b> (PNG, JPEG, WebP, GIF or BMP)</label>
+<input id="file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp"></div>
+<div id="editor" hidden>
+<div class="canvas-box"><canvas id="canvas" width="1" height="1" aria-label="The image. Drag to draw a box over a secret."></canvas></div>
+<ul class="boxes" id="boxes" aria-live="polite"></ul>
+<div class="row"><button class="btn" id="redact" type="button" disabled>Redact and verify</button>
+<button class="btn secondary" id="undo" type="button" disabled>Remove last box</button>
+<a class="btn secondary" id="download" hidden>Download PNG</a></div>
+</div>
+<div class="report" id="report" role="status" aria-live="polite">No image loaded.</div>
+</div>
+<h2>What it does</h2>
+<ul>
+<li>Transparency is flattened onto white, and only the first frame of an animation is kept.</li>
+<li>Each box grows until the one-pixel ring around it is background, so descenders and soft edges are covered.</li>
+<li>Each box is widened over background to a multiple of twice its height; it never covers other text.</li>
+<li>Boxes are filled black, and the canvas encodes a new PNG: pixel data only, no metadata.</li>
+<li>Before the download appears, the page re-reads its own PNG and checks the chunks, that every box is one solid
+colour, and that no ink touches a box's edge.</li>
+</ul>
+<p class="note">PDFs, and text found automatically in a PDF's text layer, are handled by the command-line tool
+(<code>pixelproof redact in.pdf out.pdf --find REGEX</code>), which also checks text layers, thumbnails, annotations,
+layers and earlier revisions.</p>
+</div></main>
+<script src="engine/redact.js"></script>
+<script src="assets/redactor.js"></script>
+<footer><div class="wrap">
+<span>pixelproof  &middot; MIT licence &middot; every number generated from the
+<a href="https://github.com/aaditripi18/pixelproof/blob/main/results/ledger.jsonl">experiment ledger</a></span>
+<span><a href="https://github.com/aaditripi18/pixelproof/blob/main/PLAN.md">Pre-registration</a> &middot;
+<a href="https://github.com/aaditripi18/pixelproof/blob/main/docs/RESULTS.md">Results</a> &middot;
+<a href="https://github.com/aaditripi18/pixelproof/blob/main/docs/FINDINGS.md">Findings</a></span>
+</div></footer>
+</body>
+</html>
