@@ -29,6 +29,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 USER = os.environ.get("PIXELPROOF_KAGGLE_USER", "aadityae5545454")
 CODE = "pixelproof-code"
+WEIGHTS = "pixelproof-weights"
 PINS = [f"pillow=={version('pillow')}", f"numpy=={version('numpy')}"]
 
 
@@ -80,28 +81,45 @@ def push_code() -> str:
     sys.exit("Kaggle did not serve the new code within 15 minutes")
 
 
-def notebook(sha: str, train_args: str) -> str:
+def notebook(sha: str, train_args: str, init: str | None = None) -> str:
+    init_line = (f'init = ["--init", glob.glob("/kaggle/input/**/{init}", recursive=True)[0]]\n' if init
+                 else "init = []\n")
     return f'''import os, subprocess, sys, zipfile, glob
-src = glob.glob("/kaggle/input/**/pixelproof.zip.bin", recursive=True)[0]
+{init_line}src = glob.glob("/kaggle/input/**/pixelproof.zip.bin", recursive=True)[0]
 zipfile.ZipFile(src).extractall("/tmp/code")
 code = "/tmp/code/pixelproof"
 subprocess.run([sys.executable, "-m", "pip", "install", "-q", {", ".join(repr(p) for p in PINS)}], check=True)
 subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--no-deps", "-e", code], check=True)
 env = {{**os.environ, "PIXELPROOF_COMMIT": "{sha}", "PYTHONUNBUFFERED": "1"}}
-r = subprocess.run([sys.executable, "-m", "experiments.train_a2", {train_args}, "--out", "/kaggle/working/out"],
+r = subprocess.run([sys.executable, "-m", "experiments.train_a2", {train_args}, *init, "--out", "/kaggle/working/out"],
                    cwd=code, env=env)
 sys.exit(r.returncode)
 '''
 
 
-def start(name: str, sha: str, train_args: str) -> None:
+def push_weights(paths: list[str]) -> None:
+    """Trained weights as the private dataset <user>/pixelproof-weights (E5 fine-tunes from them)."""
     with tempfile.TemporaryDirectory() as d:
         d = Path(d)
-        (d / "run.py").write_text(notebook(sha, train_args), encoding="utf-8")
+        for p in paths:
+            shutil.copy2(p, d / Path(p).name)
+        (d / "dataset-metadata.json").write_text(json.dumps(
+            {"title": WEIGHTS, "id": f"{USER}/{WEIGHTS}", "licenses": [{"name": "other"}]}), encoding="utf-8")
+        if kaggle("datasets", "status", f"{USER}/{WEIGHTS}", check=False).returncode == 0:
+            kaggle("datasets", "version", "-p", str(d), "-m", "weights")
+        else:
+            kaggle("datasets", "create", "-p", str(d))
+    print(f"uploaded {USER}/{WEIGHTS}")
+
+
+def start(name: str, sha: str, train_args: str, init: str | None = None) -> None:
+    with tempfile.TemporaryDirectory() as d:
+        d = Path(d)
+        (d / "run.py").write_text(notebook(sha, train_args, init), encoding="utf-8")
         (d / "kernel-metadata.json").write_text(json.dumps({
             "id": f"{USER}/{name}", "title": name, "code_file": "run.py", "language": "python",
             "kernel_type": "script", "is_private": True, "enable_gpu": True, "enable_tpu": False,
-            "enable_internet": True, "dataset_sources": [f"{USER}/{CODE}"], "competition_sources": [],
+            "enable_internet": True, "dataset_sources": [f"{USER}/{CODE}"] + ([f"{USER}/{WEIGHTS}"] if init else []), "competition_sources": [],
             "kernel_sources": []}), encoding="utf-8")
         kaggle("kernels", "push", "-p", str(d))
     print(f"started {USER}/{name} at code {sha}", flush=True)
@@ -150,6 +168,9 @@ def main(argv=None) -> None:
     t.add_argument("--minutes", type=float, required=True)
     t.add_argument("--name", default=None)
     t.add_argument("--extra", default="", help="more train_a2 arguments, e.g. '--batch 192'")
+    t.add_argument("--fixed", default=None, help="E5: JSON of the one setting to fine-tune on")
+    t.add_argument("--init", default=None, help="E5: weights file name in the weights dataset")
+    sub.add_parser("push-weights").add_argument("paths", nargs="+")
     for c in ("status", "pull"):
         sub.add_parser(c).add_argument("name")
     a = ap.parse_args(argv)
@@ -158,7 +179,11 @@ def main(argv=None) -> None:
     elif a.cmd == "train":
         sha = push_code()
         args = ["--op", a.op, "--minutes", str(a.minutes), *a.extra.split()]
-        start(a.name or f"pixelproof-a2-{a.op}", sha, ", ".join(repr(x) for x in args))
+        if a.fixed:
+            args += ["--fixed", a.fixed]
+        start(a.name or f"pixelproof-a2-{a.op}", sha, ", ".join(repr(x) for x in args), a.init)
+    elif a.cmd == "push-weights":
+        push_weights(a.paths)
     elif a.cmd == "status":
         print(status(a.name))
     else:

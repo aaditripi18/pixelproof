@@ -130,7 +130,8 @@ def main(argv=None) -> None:
         fixed = json.loads(a.fixed)
 
         def draw_fixed(op, rng):
-            return fixed["param"], fixed["jpeg"], fixed["size"], fixed["font_id"], fixed["kind"]
+            ps = fixed["param"] if isinstance(fixed["param"], list) else [fixed["param"]]
+            return float(ps[rng.integers(len(ps))]), fixed["jpeg"], fixed["size"], fixed["font_id"], fixed["kind"]
         globals()["draw_params"] = draw_fixed
     model = build = L.build_model().to(device)
     if a.init:
