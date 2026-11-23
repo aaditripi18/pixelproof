@@ -1,0 +1,49 @@
+import importlib.util
+import json
+from pathlib import Path
+
+from experiments import ledger
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _load_report():
+    spec = importlib.util.spec_from_file_location("report", ROOT / "scripts" / "report.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_record_and_read(tmp_path):
+    path = tmp_path / "ledger.jsonl"
+    line = ledger.record("e0a", {"n": 3}, {"ok": True}, {"strings": ledger.sha256_strings(["a", "b"])}, ledger=path)
+    assert set(line) == {"experiment", "time", "git", "env", "data", "config", "results"}
+    assert {"commit", "dirty"} <= set(line["git"]) and "python" in line["env"]
+    assert ledger.read(path) == [json.loads(json.dumps(line))]
+    assert ledger.sha256_strings(["a", "b"]) != ledger.sha256_strings(["b", "a"])
+
+
+def test_report_is_deterministic_and_lists_every_hypothesis(tmp_path, monkeypatch):
+    report = _load_report()
+    path = tmp_path / "ledger.jsonl"
+    ledger.record("e0a", {}, {}, ledger=path)
+    monkeypatch.setattr(report, "LEDGER", path)
+    monkeypatch.setattr(report, "OUT", tmp_path / "RESULTS.md")
+    monkeypatch.setattr(report, "SITE_DATA", tmp_path / "data.json")
+    report.main()
+    first = (tmp_path / "RESULTS.md").read_bytes(), (tmp_path / "data.json").read_bytes()
+    report.main()
+    assert first == ((tmp_path / "RESULTS.md").read_bytes(), (tmp_path / "data.json").read_bytes())
+    data = json.loads(first[1])
+    assert [h["id"] for h in data["hypotheses"]] == [f"H{i}" for i in range(1, 13)]
+    assert "| e0a |" in first[0].decode()
+
+
+def test_committed_results_match_the_ledger(tmp_path, monkeypatch):
+    """Regenerating RESULTS.md and site/data.json from the committed ledger gives the committed files."""
+    report = _load_report()
+    monkeypatch.setattr(report, "OUT", tmp_path / "RESULTS.md")
+    monkeypatch.setattr(report, "SITE_DATA", tmp_path / "data.json")
+    report.main()
+    assert (tmp_path / "RESULTS.md").read_bytes() == (ROOT / "docs" / "RESULTS.md").read_bytes()
+    assert (tmp_path / "data.json").read_bytes() == (ROOT / "site" / "data.json").read_bytes()
