@@ -1,0 +1,46 @@
+{
+ "note": "Every input file, pinned by SHA-256 (pinned 2026-11-23). scripts/fetch.py downloads each source, refuses any hash mismatch, and writes the members to their targets; the targets are committed (open licences), and tests check them against these hashes offline.",
+ "sources": [
+  {
+   "id": "liberation",
+   "url": "https://github.com/liberationfonts/liberation-fonts/files/7261482/liberation-fonts-ttf-2.1.5.tar.gz",
+   "sha256": "7191c669bf38899f73a2094ed00f7b800553364f90e2637010a69c0e268f25d0",
+   "licence": "SIL Open Font License 1.1",
+   "members": {
+    "liberation-fonts-ttf-2.1.5/LiberationSans-Regular.ttf": {"target": "pixelproof/fonts/LiberationSans-Regular.ttf", "sha256": "76d04c18ea243f426b7de1f3ad208e927008f961dc5945e5aad352d0dfde8ee8"},
+    "liberation-fonts-ttf-2.1.5/LiberationSerif-Regular.ttf": {"target": "pixelproof/fonts/LiberationSerif-Regular.ttf", "sha256": "058ea80864aef09a23f45cbec2bb5400bc3dfbdea01c3f10538a21fcb497fb74"},
+    "liberation-fonts-ttf-2.1.5/LiberationMono-Regular.ttf": {"target": "pixelproof/fonts/LiberationMono-Regular.ttf", "sha256": "f2b83c763e8afd21709333370bed4774337fae82267937e2b5aea7e2fbd922c1"},
+    "liberation-fonts-ttf-2.1.5/LICENSE": {"target": "pixelproof/fonts/licences/Liberation-LICENSE.txt", "sha256": "93fed46019c38bbe566b479d22148e2e8a1e85ada614accb0211c37b2c61c19b"}
+   }
+  },
+  {
+   "id": "dejavu",
+   "url": "https://github.com/dejavu-fonts/dejavu-fonts/releases/download/version_2_37/dejavu-fonts-ttf-2.37.zip",
+   "sha256": "7576310b219e04159d35ff61dd4a4ec4cdba4f35c00e002a136f00e96a908b0a",
+   "licence": "Bitstream Vera / DejaVu licence (permissive)",
+   "members": {
+    "dejavu-fonts-ttf-2.37/ttf/DejaVuSans.ttf": {"target": "pixelproof/fonts/DejaVuSans.ttf", "sha256": "7da195a74c55bef988d0d48f9508bd5d849425c1770dba5d7bfc6ce9ed848954"},
+    "dejavu-fonts-ttf-2.37/LICENSE": {"target": "pixelproof/fonts/licences/DejaVu-LICENSE.txt", "sha256": "7a083b136e64d064794c3419751e5c7dd10d2f64c108fe5ba161eae5e5958a93"}
+   }
+  },
+  {"id": "noto_sans", "url": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/notosans/NotoSans%5Bwdth,wght%5D.ttf", "sha256": "bfb7bb691513f12e734dc346c03a03f784912432d7e3fa8e56efcf906fe86b3d", "licence": "SIL Open Font License 1.1", "target": "pixelproof/fonts/NotoSans-Variable.ttf"},
+  {"id": "noto_sans_licence", "url": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/notosans/OFL.txt", "sha256": "cee9892f9f0cc8fe882c9e9537ee6a89621d86ee7ceaf70b02e2b2b1c25c061a", "target": "pixelproof/fonts/licences/NotoSans-OFL.txt"},
+  {"id": "roboto", "url": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/roboto/Roboto%5Bwdth,wght%5D.ttf", "sha256": "d7598e12c5dbef095ff8272cfc55da0250bd07fbdecbac8a530b9b277872a134", "licence": "SIL Open Font License 1.1", "target": "pixelproof/fonts/Roboto-Variable.ttf"},
+  {"id": "roboto_licence", "url": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/roboto/OFL.txt", "sha256": "061402327a96aadb0bfb694a960ed289ecd38d383e396243831ab81feb109c41", "target": "pixelproof/fonts/licences/Roboto-OFL.txt"},
+  {"id": "inter", "url": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/inter/Inter%5Bopsz,wght%5D.ttf", "sha256": "29160a80ff49ddcab2c97711247e08b1fab27a484a329ce8b813d820dc559031", "licence": "SIL Open Font License 1.1", "target": "pixelproof/fonts/Inter-Variable.ttf"},
+  {"id": "inter_licence", "url": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/inter/OFL.txt", "sha256": "5b9321a4298cfeb6b34354164a1c3afc3db114569984c502b9b35d988fd58c57", "target": "pixelproof/fonts/licences/Inter-OFL.txt"},
+  {"id": "ibm_plex_mono", "url": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/ibmplexmono/IBMPlexMono-Regular.ttf", "sha256": "6a3412f058c7d8dfd9170c41e85ade48e5156ecb89356110ca57a0a27734af46", "licence": "SIL Open Font License 1.1", "target": "pixelproof/fonts/IBMPlexMono-Regular.ttf"},
+  {"id": "ibm_plex_mono_licence", "url": "https://raw.githubusercontent.com/google/fonts/06bfe0d62a98375cb09c942fa18e68bd32cff057/ofl/ibmplexmono/OFL.txt", "sha256": "7e6b2818edbd8f6a01ae80641cc8f16a51080d08fb4e532be3a0b6f74adb07da", "target": "pixelproof/fonts/licences/IBMPlexMono-OFL.txt"},
+  {
+   "id": "census1990_names",
+   "url": "https://files.pythonhosted.org/packages/44/4e/f9cb7ef2df0250f4ba3334fbdabaa94f9c88097089763d8e85ada8092f84/names-0.3.0.tar.gz",
+   "sha256": "726e46254f2ed03f1ffb5d941dae3bc67c35123941c29becd02d48d0caa2a671",
+   "licence": "US Census 1990 name-frequency files: US-government work, public domain (the package code is MIT and is not used)",
+   "members": {
+    "names-0.3.0/names/dist.all.last": {"target": "data/raw/dist.all.last", "sha256": "b0e2b3743ccbad641ca48b344c24cdebcd1d9a1f76dc6dbf05986f2919f0b4e1"},
+    "names-0.3.0/names/dist.male.first": {"target": "data/raw/dist.male.first", "sha256": "0a5078ef6effe3b483d15b0f7f95047662126c9bfb624ecd5e5b978fc0f2470b"},
+    "names-0.3.0/names/dist.female.first": {"target": "data/raw/dist.female.first", "sha256": "bd2f310fc4e5d5e5ea122c9d4342c9821145823118eb20db1647f305ec77b358"}
+   }
+  }
+ ]
+}
