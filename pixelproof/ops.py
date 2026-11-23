@@ -66,19 +66,35 @@ def _blur_matrix(n: int, sigma: float) -> np.ndarray:
     return m
 
 
+def blur_float(x: np.ndarray, sigma: float) -> np.ndarray:
+    """Separable Gaussian over the last two axes of a float array (..., H, W): taps in a fixed order, edges
+    replicated. The generator (blur) and the search attack both use this, so their arithmetic is identical."""
+    k = gaussian_kernel(sigma)
+    r = len(k) // 2
+    h, w = x.shape[-2:]
+    lead = [(0, 0)] * (x.ndim - 2)
+    p = np.pad(x, lead + [(0, 0), (r, r)], mode="edge")
+    rows = k[0] * p[..., :, 0:w]
+    for j in range(1, len(k)):
+        rows = rows + k[j] * p[..., :, j:j + w]
+    p = np.pad(rows, lead + [(r, r), (0, 0)], mode="edge")
+    out = k[0] * p[..., 0:h, :]
+    for j in range(1, len(k)):
+        out = out + k[j] * p[..., j:j + h, :]
+    return out
+
+
 def blur(img: np.ndarray, sigma: float) -> np.ndarray:
     """Separable Gaussian blur, kernel radius ceil(3 sigma), edges replicated. sigma 0 is the identity."""
     if sigma < 0:
         raise ValueError("sigma must be >= 0")
     if sigma == 0:
         return img.copy()
-    h, w = img.shape[:2]
-    my, mx = _blur_matrix(h, float(sigma)), _blur_matrix(w, float(sigma))
-    src = img.astype(np.float64)
-    if img.ndim == 2:
-        out = my @ src @ mx.T
+    x = img.astype(np.float64)
+    if img.ndim == 3:  # H x W x C: blur each channel
+        out = np.moveaxis(blur_float(np.moveaxis(x, 2, 0), float(sigma)), 0, 2)
     else:
-        out = np.einsum("ij,jkc,lk->ilc", my, src, mx)
+        out = blur_float(x, float(sigma))
     return np.clip(np.rint(out), 0, 255).astype(np.uint8)
 
 

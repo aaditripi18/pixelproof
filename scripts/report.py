@@ -1,26 +1,31 @@
 """Generate docs/RESULTS.md and site/data.json from results/ledger.jsonl.
 
-Never edit RESULTS.md or data.json by hand: rerun this script. Running it twice
-gives byte-identical output (tested), so a regenerated tree has no diff.
+Never edit RESULTS.md or data.json by hand: rerun this script. Running it twice gives byte-identical
+output (tested), so a regenerated tree has no diff. Every hypothesis verdict is computed here, by the
+decision rule PLAN.md fixed before the run (H1-H12, and H11b from the amendment of 2026-11-23).
 """
 
 from __future__ import annotations
 
 import json
+import math
 import sys
 from pathlib import Path
+
+import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from experiments import ledger as ledger_mod  # noqa: E402
+from experiments.grid import BLOCKS, SIGMAS, SIZES, TYPES  # noqa: E402
+from pixelproof import metrics as M  # noqa: E402
 
 LEDGER = ROOT / "results" / "ledger.jsonl"
 OUT = ROOT / "docs" / "RESULTS.md"
 SITE_DATA = ROOT / "site" / "data.json"
-
-# PLAN.md, "Hypotheses and decision rules": every id is listed, judged or not
-HYPOTHESES = [f"H{i}" for i in range(1, 13)]
+IDS = ["H1", "H2", "H3", "H4", "H5", "H6", "H7", "H8", "H9", "H10", "H11", "H11b", "H12"]
+NOT_RUN = "its experiment has no ledger line yet"
 
 
 def latest(ledger=None) -> dict[str, dict]:
@@ -36,30 +41,283 @@ def src(line: dict) -> str:
     return f"`{g['commit']}`" + (" (dirty)" if g.get("dirty") else "")
 
 
+def pct(x: float) -> str:
+    return f"{100 * x:.1f}%"
+
+
+def _verdict(ok: bool | None) -> str:
+    return "not judged" if ok is None else ("supported" if ok else "not supported")
+
+
+def cells(run: dict) -> list[dict]:
+    return run["results"]["cells"]
+
+
+def best_acc(c: dict) -> float:
+    return max(c["a1"]["char_acc"], c["a2"]["char_acc"])
+
+
+def thresholds(e1: dict, op: str = "mosaic") -> dict:
+    """b* (or sigma*) per (size, type): smallest grid value with it and all larger ones safe; None = beyond the grid."""
+    grid = BLOCKS if op == "mosaic" else SIGMAS
+    out = {}
+    for size in SIZES:
+        for t in TYPES:
+            cs = {c["cell"]["param"]: c["verdict"] for c in cells(e1)
+                  if c["cell"]["op"] == op and c["cell"]["size"] == size and c["cell"]["kind"] == t}
+            out[(size, t)] = M.threshold([float(p) for p in grid], [cs[float(p)] for p in grid])
+    return out
+
+
+def _fmt_thr(v, op="mosaic") -> str:
+    top = BLOCKS[-1] if op == "mosaic" else SIGMAS[-1]
+    return f"> {top:g}" if v is None else f"{v:g}"
+
+
+# ------------------------------------------------------------------ hypotheses
+
+def h1(runs):
+    e1 = runs.get("e1")
+    if not e1:
+        return None, NOT_RUN
+    sel = [c for c in cells(e1) if c["cell"]["op"] == "mosaic" and c["cell"]["param"] <= c["x_height"]]
+    k = sum(c["verdict"] == "leaky" for c in sel)
+    share = k / len(sel)
+    return share >= 0.75, f"{k} of {len(sel)} mosaic cells with block <= x-height are leaky ({pct(share)}; rule >= 75%)"
+
+
+def h2(runs):
+    e1, e2b = runs.get("e1"), runs.get("e2b")
+    if not (e1 and e2b):
+        return None, NOT_RUN
+    png = [c["a1"]["char_acc"] - c["a2"]["char_acc"] for c in cells(e1) if c["cell"]["size"] == 16]
+    jp = [c["a1"]["char_acc"] - c["a2"]["char_acc"] for c in cells(e2b) if c["cell"]["jpeg"] <= 75]
+    lo1, hi1 = M.bootstrap_mean_ci(np.array(png))
+    lo2, hi2 = M.bootstrap_mean_ci(np.array(jp))
+    ok = lo1 > 0 and hi2 < 0
+    return ok, (f"A1 - A2 character accuracy: png {np.mean(png):+.3f} [{lo1:+.3f}, {hi1:+.3f}] over {len(png)} cells; "
+                f"JPEG q <= 75 {np.mean(jp):+.3f} [{lo2:+.3f}, {hi2:+.3f}] over {len(jp)} cells "
+                f"(rule: png interval above 0 and JPEG interval below 0)")
+
+
+def h3(runs):
+    e1 = runs.get("e1")
+    if not e1:
+        return None, NOT_RUN
+    thr = thresholds(e1)
+    xh = {c["cell"]["size"]: c["x_height"] for c in cells(e1)}
+    parts, holds, judgeable = [], 0, 0
+    for t in TYPES:
+        ratios = [thr[(s, t)] / xh[s] for s in SIZES if thr[(s, t)] is not None]
+        if len(ratios) < 3:
+            parts.append(f"{t}: b* inside the grid at {len(ratios)} sizes (needs 3)")
+            continue
+        judgeable += 1
+        f = max(ratios) / min(ratios)
+        holds += f <= 1.5
+        parts.append(f"{t}: b*/x-height {min(ratios):.2f}-{max(ratios):.2f}, factor {f:.2f}")
+    if judgeable < 3:
+        return None, "; ".join(parts) + f" -- only {judgeable} types have 3 sizes with b* in the grid (rule needs 3)"
+    return holds >= 3, "; ".join(parts) + f" -- {holds} of 4 types within a factor 1.5 (rule: >= 3)"
+
+
+def h4(runs):
+    e1 = runs.get("e1")
+    if not e1:
+        return None, NOT_RUN
+    thr = thresholds(e1)
+
+    def val(v):
+        return math.inf if v is None else v
+    wins = sum(val(thr[(s, "digits")]) > val(thr[(s, "hex")]) for s in SIZES)
+    detail = ", ".join(f"{s}px {_fmt_thr(thr[(s, 'digits')])} vs {_fmt_thr(thr[(s, 'hex')])}" for s in SIZES)
+    return wins >= 3, f"b*(digits) vs b*(hex): {detail}; digits larger at {wins} of 4 sizes (rule: >= 3, ties against)"
+
+
+def sigma_match(b: float) -> float:
+    target = b / math.sqrt(12)
+    return min(SIGMAS, key=lambda s: (abs(s - target), s))
+
+
+def h5(runs):
+    e1 = runs.get("e1")
+    if not e1:
+        return None, NOT_RUN
+    by = {(c["cell"]["op"], c["cell"]["param"], c["cell"]["size"], c["cell"]["kind"]): c for c in cells(e1)}
+    pairs = [(by[("blur", float(sigma_match(b)), s, t)], by[("mosaic", float(b), s, t)])
+             for b in BLOCKS for s in SIZES for t in TYPES]
+    k = sum(best_acc(bl) >= best_acc(mo) for bl, mo in pairs)
+    return k / len(pairs) >= 0.75, (f"blur at matched variance >= mosaic (best attack) in {k} of {len(pairs)} pairs "
+                                    f"({pct(k / len(pairs))}; rule >= 75%)")
+
+
+def h6(runs):
+    e1, e2b = runs.get("e1"), runs.get("e2b")
+    if not (e1 and e2b):
+        return None, NOT_RUN
+    leaky_png = {(c["cell"]["op"], c["cell"]["param"], c["cell"]["kind"]) for c in cells(e1)
+                 if c["cell"]["size"] == 16 and c["verdict"] == "leaky"}
+    q50 = {(c["cell"]["op"], c["cell"]["param"], c["cell"]["kind"]): c["verdict"] for c in cells(e2b)
+           if c["cell"]["jpeg"] == 50}
+    k = sum(q50[x] == "leaky" for x in leaky_png)
+    if not leaky_png:
+        return None, "no cell at 16 px is leaky on png"
+    return k / len(leaky_png) >= 0.5, (f"{k} of {len(leaky_png)} cells leaky on png are still leaky at JPEG q 50 "
+                                       f"({pct(k / len(leaky_png))}; rule >= 50%)")
+
+
+def h7(runs):
+    e2a = runs.get("e2a")
+    if not e2a:
+        return None, NOT_RUN
+    from pixelproof import render as R
+    lift: dict = {}
+    for c in cells(e2a):
+        k = (c["cell"]["op"], c["cell"]["param"], c["cell"]["kind"])
+        lift.setdefault(k, {})[c["cell"]["font_id"]] = c["a2_verdict"]["lift"]
+    eligible = [k for k, v in lift.items() if np.mean([v[f] for f in R.DEV_FONTS]) >= 0.05]
+    if not eligible:
+        return None, "no setting has a dev-font lift >= 0.05"
+    dev = np.mean([np.mean([lift[k][f] for f in R.DEV_FONTS]) for k in eligible])
+    held = np.mean([np.mean([lift[k][f] for f in R.HELDOUT_FONTS]) for k in eligible])
+    r = held / dev
+    return r >= 0.7, (f"A2 lift on the held-out fonts {held:.3f} vs dev fonts {dev:.3f} over {len(eligible)} settings: "
+                      f"{pct(r)} retained (rule >= 70%)")
+
+
+def h8(runs):
+    e3 = runs.get("e3_information")
+    if not e3:
+        return None, NOT_RUN
+    rows = [c for c in e3["results"]["cells"] if c["cell"]["op"] == "mosaic"]
+    shares = {}
+    for b in BLOCKS:
+        sel = [c for c in rows if c["cell"]["param"] == b]
+        shares[b] = sum(c["changed"] for c in sel) / sum(c["substitutions"] for c in sel)
+    ok = all(v >= 0.9 for v in shares.values())
+    return ok, ("share of single-character substitutions that change the mosaic: " +
+                ", ".join(f"{b} px {pct(v)}" for b, v in shares.items()) + " (rule: >= 90% at every block size)")
+
+
+def h9(runs):
+    e4 = runs.get("e4_redactor")
+    if not e4:
+        return None, NOT_RUN
+    r = e4["results"]
+    missed = {k: v["n"] - v["flagged"] for k, v in r["leak_classes"].items() if v["flagged"] < v["n"]}
+    ok = not missed and r["outputs_passed"] == r["outputs_total"]
+    total = sum(v["n"] for v in r["leak_classes"].values())
+    flagged = sum(v["flagged"] for v in r["leak_classes"].values())
+    return ok, (f"verify flagged {flagged} of {total} planted leaks in {len(r['leak_classes'])} classes"
+                + (f" (missed: {missed})" if missed else "") +
+                f"; passed {r['outputs_passed']} of {r['outputs_total']} pixelproof outputs (rule: 100% and 100%)")
+
+
+def h10(runs):
+    e4 = runs.get("e4_redactor")
+    if not e4:
+        return None, NOT_RUN
+    at = e4["results"]["attacks"]
+    ok = all(v["verdict"] == "safe" for v in at.values())
+    return ok, "; ".join(f"{k}: A1 {v['a1']['char_acc']:.3f}, A2 {v['a2']['char_acc']:.3f} vs A0 {v['a0']['char_acc']:.3f}"
+                         f" -> {v['verdict']}" for k, v in at.items()) + " (rule: safe for every type)"
+
+
+def h11(runs):
+    e6 = runs.get("e6_length")
+    if not e6:
+        return None, NOT_RUN
+    acc = e6["results"]["accuracy"]
+    ok = all(acc[k]["pooled"]["tight"] >= 0.8 and acc[k]["pooled"]["pixelproof"] <= 0.25 for k in ("email", "name"))
+    return ok, "; ".join(f"{k}: exact length from tight boxes {pct(acc[k]['pooled']['tight'])}, from pixelproof's "
+                         f"{pct(acc[k]['pooled']['pixelproof'])}" for k in ("email", "name")) + \
+        " (rule: tight >= 80% and pixelproof <= 25% for both)"
+
+
+def h11b(runs):
+    e6 = runs.get("e6_length")
+    if not e6:
+        return None, NOT_RUN
+    acc = e6["results"]["accuracy"]
+    ok = all(acc[k]["pooled"]["tight_within1"] >= 0.8 and
+             acc[k]["pooled"]["pixelproof_mae"] >= 2 * acc[k]["pooled"]["tight_mae"] for k in ("email", "name"))
+    return ok, "; ".join(f"{k}: tight within one character {pct(acc[k]['pooled']['tight_within1'])}, mean length error "
+                         f"{acc[k]['pooled']['tight_mae']:.2f} tight vs {acc[k]['pooled']['pixelproof_mae']:.2f} pixelproof"
+                         for k in ("email", "name")) + " (rule: >= 80% within one, error at least doubled, both types)"
+
+
+def h12(runs):
+    e5 = runs.get("e5_specialist")
+    if not e5:
+        return None, NOT_RUN
+    pairs = e5["results"]["pairs"]
+    eligible = [p for p in pairs if p["b_star"] is not None]
+    if not eligible:
+        return None, "no pair has a safe block size inside the grid"
+    turned = sum(p["specialist_verdict_at_b_star"] == "leaky" for p in eligible)
+    return turned <= 1, (f"the specialist turned the threshold cell from safe to leaky in {turned} of {len(eligible)} "
+                         f"pairs (rule: at most 1 of 4)")
+
+
+RULES = {"H1": h1, "H2": h2, "H3": h3, "H4": h4, "H5": h5, "H6": h6, "H7": h7, "H8": h8, "H9": h9, "H10": h10,
+         "H11": h11, "H11b": h11b, "H12": h12}
+
+
 def hypotheses(runs: dict) -> list[dict]:
-    """One entry per pre-registered hypothesis; a hypothesis without its runs is 'not judged'."""
-    return [{"id": h, "verdict": "not judged", "evidence": "its experiment has no ledger line"} for h in HYPOTHESES]
+    out = []
+    for h in IDS:
+        ok, evidence = RULES[h](runs)
+        out.append({"id": h, "verdict": _verdict(ok), "evidence": evidence})
+    return out
+
+
+# ------------------------------------------------------------------ tables
+
+def map_table(e1: dict, op: str) -> list[str]:
+    grid = BLOCKS if op == "mosaic" else SIGMAS
+    mark = {"leaky": "L", "partial": "p", "safe": "."}
+    lines = [f"| size, type | " + " | ".join(f"{p:g}" for p in grid) + " | threshold |",
+             "|---|" + "---|" * (len(grid) + 1)]
+    by = {(c["cell"]["param"], c["cell"]["size"], c["cell"]["kind"]): c for c in cells(e1) if c["cell"]["op"] == op}
+    thr = thresholds(e1, op)
+    for s in SIZES:
+        for t in TYPES:
+            row = [f"{mark[by[(float(p), s, t)]['verdict']]} {best_acc(by[(float(p), s, t)]):.2f}" for p in grid]
+            lines.append(f"| {s}px {t} | " + " | ".join(row) + f" | {_fmt_thr(thr[(s, t)], op)} |")
+    return lines
 
 
 def results_md(runs: dict) -> str:
-    lines = ["# Results", "",
-             "Generated by `scripts/report.py` from `results/ledger.jsonl`. Do not edit by hand.", "",
-             "## Hypothesis verdicts", "",
-             "| Hypothesis | Verdict | Evidence |", "|---|---|---|"]
-    for h in hypotheses(runs):
-        lines.append(f"| {h['id']} | {h['verdict']} | {h['evidence']} |")
-    lines += ["", "## Runs", ""]
+    L = ["# Results", "", "Generated by `scripts/report.py` from `results/ledger.jsonl`. Do not edit by hand.", "",
+         "## Hypothesis verdicts", "", "| Hypothesis | Verdict | Evidence |", "|---|---|---|"]
+    L += [f"| {h['id']} | {h['verdict']} | {h['evidence']} |" for h in hypotheses(runs)]
+    e1 = runs.get("e1")
+    if e1:
+        L += ["", "## E1: the safety map", "",
+              f"Held-out, {e1['config']['n']} strings per cell, Liberation Sans, png; run {src(e1)}. Each cell: "
+              "verdict (L leaky, p partial, . safe) and the better attack's character accuracy. Threshold: the "
+              "smallest value with it and every larger one safe.", "", "### Mosaic (block size, px)", ""]
+        L += map_table(e1, "mosaic")
+        L += ["", "### Gaussian blur (sigma, px)", ""]
+        L += map_table(e1, "blur")
+    L += ["", "## Runs", ""]
     if runs:
-        lines += ["| Experiment | Commit | Time (UTC) |", "|---|---|---|"]
-        lines += [f"| {name} | {src(r)} | {r['time']} |" for name, r in sorted(runs.items())]
+        L += ["| Experiment | Commit | Time (UTC) |", "|---|---|---|"]
+        L += [f"| {name} | {src(r)} | {r['time']} |" for name, r in sorted(runs.items())]
     else:
-        lines.append("The ledger has no runs.")
-    return "\n".join(lines) + "\n"
+        L.append("The ledger has no runs.")
+    return "\n".join(L) + "\n"
 
 
 def site_data(runs: dict) -> dict:
-    return {"hypotheses": hypotheses(runs),
+    data = {"hypotheses": hypotheses(runs),
             "runs": [{"experiment": n, "commit": r["git"]["commit"]} for n, r in sorted(runs.items())]}
+    e1 = runs.get("e1")
+    if e1:
+        data["map"] = [{"op": c["cell"]["op"], "param": c["cell"]["param"], "size": c["cell"]["size"],
+                        "kind": c["cell"]["kind"], "verdict": c["verdict"], "a0": round(c["a0"]["char_acc"], 4),
+                        "a1": round(c["a1"]["char_acc"], 4), "a2": round(c["a2"]["char_acc"], 4)} for c in cells(e1)]
+    return data
 
 
 def main() -> None:

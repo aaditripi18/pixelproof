@@ -218,15 +218,20 @@ class Search:
             else:
                 out[i] = v
         if todo:
-            vals = np.concatenate([self._score(np.stack([hyps[i].mask for i in todo[j:j + CHUNK]]), xe)
-                                   for j in range(0, len(todo), CHUNK)])
+            vals = []
+            for j in range(0, len(todo), CHUNK):
+                part = [hyps[i] for i in todo[j:j + CHUNK]]
+                # right of every prefix's last possible ink the candidates are plain background
+                ink_end = max(h.left + math.ceil(h.pen) for h in part) + max(4, self.k.size // 2)
+                vals.append(self._score(np.stack([h.mask for h in part]), xe, ink_end))
+            vals = np.concatenate(vals)
             for i, v in zip(todo, vals):
                 h = hyps[i]
                 self._win[(h.prefix, h.left, h.top, h.done, xe)] = v
                 out[i] = v
         return out
 
-    def _score(self, masks: np.ndarray, xe: int) -> np.ndarray:
+    def _score(self, masks: np.ndarray, xe: int, ink_end: int | None = None) -> np.ndarray:
         """Exact squared error on the determined window [0, xe), plus (lossless only) an admissible lower bound
         on the rest of the image.
 
@@ -234,6 +239,10 @@ class Search:
         rounding are all monotone. So wherever a prefix's partial rendering is already darker than the target
         (lighter, on the dark theme), no continuation can make up the difference, and that difference is a lower
         bound on the final error. Prefixes that overshoot are pruned early.
+
+        Right of `ink_end` (plus the blur's reach) every candidate is plain background, the lightest value (darkest,
+        on the dark theme), which can never be past the target: the bound is exactly 0 there, so only the columns up
+        to it are computed.
         """
         k = self.k
         w = self.target.shape[1]
@@ -241,11 +250,13 @@ class Search:
         # below the target is past it (target - value > 0); dark theme, the reverse
         sign = 1.0 if self.theme == "light" else -1.0
         if k.jpeg is None:
-            imgs = R.blend(masks, self.theme)  # N x H x W, full width
+            end = w if ink_end is None else max(xe, min(w, ink_end))
             if k.op == "mosaic":
                 b = int(k.param)
+                crop = min(w, end + (-(end + self.offset[1])) % b)  # the next grid line
+                imgs = R.blend(masks[:, :, :crop], self.theme)
                 ys = np.array(ops._edges(imgs.shape[1], b, self.offset[0]))
-                xs = np.array(ops._edges(w, b, self.offset[1]))
+                xs = np.array(ops._edges(crop, b, self.offset[1]))
                 sums = np.add.reduceat(np.add.reduceat(imgs, ys[:-1], axis=1, dtype=np.int64), xs[:-1], axis=2)
                 hy, wx = np.diff(ys), np.diff(xs)
                 cnt = np.outer(hy, wx)
@@ -257,9 +268,12 @@ class Search:
                 lb = np.maximum(0.0, -sign * d) ** 2 * cnt  # d = value - target
                 return err[:, :, :nb].sum(axis=(1, 2)) + lb[:, :, nb:].sum(axis=(1, 2))
             sig = float(k.param)
-            my, mx = ops._blur_matrix(imgs.shape[1], sig), ops._blur_matrix(w, sig)
-            red = np.clip(np.rint(my @ imgs.astype(np.float64) @ mx.T), 0, 255)
-            d = red - self.target
+            reach = math.ceil(3 * sig)
+            # the blurred values left of end + reach see the crop edge only through background columns
+            crop = w if end + 2 * reach + 2 >= w else end + 2 * reach + 2
+            imgs = R.blend(masks[:, :, :crop], self.theme)
+            red = np.clip(np.rint(ops.blur_float(imgs.astype(np.float64), sig)), 0, 255)
+            d = red - self.target[:, :crop]
             return (d[:, :, :xe] ** 2).sum(axis=(1, 2)) + (np.maximum(0.0, -sign * d[:, :, xe:]) ** 2).sum(axis=(1, 2))
         # JPEG is not monotone: exact window only
         crop = self._crop_for(xe, w)

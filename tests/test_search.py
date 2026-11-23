@@ -66,3 +66,35 @@ def test_prior_attack():
     a0 = Prior("hex", seed=1)
     g = a0.run(None)
     assert len(g) == 5 and all(S.grammar("hex").contains(x) for x in g)
+
+
+def test_ink_never_reaches_past_the_assumed_end():
+    """The cropped lower bound assumes no glyph's ink extends more than max(4, size // 2) px past its pen end."""
+    chars = "".join(sorted({c for k in S.TYPES for c in S.alphabet(k)}))
+    for fid in R.FONT_FILES:
+        for size in (12, 16, 20, 28):
+            comp = R.Compositor(fid, size)
+            for c in chars:
+                m = comp.mask(c, (comp.h + 20, 80), 10, 4)
+                xs = np.nonzero(m.any(axis=0))[0]
+                if len(xs):
+                    assert xs.max() < 10 + np.ceil(comp.pen(c)) + max(4, size // 2), (fid, size, c)
+
+
+@pytest.mark.parametrize("op,param", [("mosaic", 6), ("mosaic", 13), ("blur", 2.0), ("blur", 7.0)])
+def test_cropped_scoring_equals_full_width(op, param):
+    rng = np.random.default_rng(3)
+    text = S.stream("hex", "dev", 1)[0]
+    s = R.draw_sample(text, "hex", "liberation_sans", 20, op, param, None, rng)
+    a = Search(Knowledge("hex", "liberation_sans", 20, op, param, None), beam=4)
+    a.run(s.image())  # sets theme, offset and target
+    comp = a.comp
+    masks, pens = [], []
+    for k in range(4, 24, 3):
+        prefix = text[:k]
+        masks.append(comp.mask(prefix, s.image().shape, s.layout.left, s.layout.top))
+        pens.append(comp.pen(prefix))
+    masks = np.stack(masks)
+    ink_end = s.layout.left + int(np.ceil(max(pens))) + max(4, 20 // 2)
+    for xe in (0, 24, 60):
+        assert np.allclose(a._score(masks, xe, ink_end), a._score(masks, xe, None))
