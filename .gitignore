@@ -14,3 +14,5 @@ data/raw/
 data/generated/
 results/models/
 results/logs/
+# A1 rows of the maps (hashed in the ledger; published as release assets)
+results/a1/
