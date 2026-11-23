@@ -28,6 +28,7 @@ from .. import ops, render as R, strings
 
 INK_MARGIN = 2  # px: the next glyph's ink may start this far left of its pen position
 TIE_POOL = 16  # at most beam * TIE_POOL hypotheses survive a prune through exact ties
+CHUNK = 512  # hypotheses scored per batch (memory: CHUNK x H x W floats)
 
 
 @dataclass(frozen=True)
@@ -150,6 +151,7 @@ class Search:
 
         for X in self._frontiers(w_img, self.offset):
             ready, pending = [], hyps
+            cap = self.beam * TIE_POOL  # the pool stays bounded while a frontier needs several characters
             while pending:
                 grown = []
                 for h in pending:
@@ -157,8 +159,10 @@ class Search:
                         ready.append(h)
                     else:
                         grown += self._extend(h, w_img)
-                if len(grown) > self.beam * TIE_POOL * 4:  # bound the pool while a frontier needs several chars
-                    grown = self._prune(grown, self.beam * TIE_POOL * 4)
+                        if len(grown) > 4 * cap:
+                            grown = self._prune(grown, cap, ties=False)
+                if len(grown) > cap:
+                    grown = self._prune(grown, cap, ties=False)
                 pending = grown
             hyps = self._prune(ready, self.beam)
             if not hyps:
@@ -213,7 +217,8 @@ class Search:
             else:
                 out[i] = v
         if todo:
-            vals = self._score(np.stack([hyps[i].mask for i in todo]), xe)
+            vals = np.concatenate([self._score(np.stack([hyps[i].mask for i in todo[j:j + CHUNK]]), xe)
+                                   for j in range(0, len(todo), CHUNK)])
             for i, v in zip(todo, vals):
                 h = hyps[i]
                 self._win[(h.prefix, h.left, h.top, h.done, xe)] = v
@@ -264,7 +269,8 @@ class Search:
             res[i] = (dd * dd).sum()
         return res
 
-    def _prune(self, hyps: list[Hyp], keep: int) -> list[Hyp]:
+    def _prune(self, hyps: list[Hyp], keep: int, ties: bool = True) -> list[Hyp]:
+        """Keep the `keep` best (ties at the cut-off too, up to keep * TIE_POOL, if `ties`; the pool cap is hard)."""
         if not hyps:
             return []
         # the widest window every hypothesis determines
@@ -280,8 +286,8 @@ class Search:
         errs = self._sse_batch(scored, common)
         scored = [(float(e), -h.tie, h) for e, h in zip(errs, scored)]
         scored.sort(key=lambda t: (t[0], t[1]))
-        if len(scored) <= keep:
-            return [h for _, _, h in scored]
+        if len(scored) <= keep or not ties:
+            return [h for _, _, h in scored[:keep]]
         # keep everything tied with the cut-off (cutting exact ties at random would drop the truth), up to a cap
         cutoff = scored[keep - 1][0]
         n = keep

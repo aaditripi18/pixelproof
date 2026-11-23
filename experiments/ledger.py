@@ -59,11 +59,13 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
-def record(experiment: str, config: dict, results: dict, data: dict | None = None, ledger: Path = LEDGER) -> dict:
+def record(experiment: str, config: dict, results: dict, data: dict | None = None, ledger: Path = LEDGER,
+           git: dict | None = None) -> dict:
+    """`git` overrides the local state for a run made elsewhere (a Kaggle notebook names its own commit)."""
     line = {
         "experiment": experiment,
         "time": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
-        "git": git_state(),
+        "git": git or git_state(),
         "env": env(),
         "data": data or {},
         "config": config,

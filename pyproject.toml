@@ -24,6 +24,7 @@ Source = "https://github.com/aaditripi18/pixelproof"
 
 [project.optional-dependencies]
 dev = ["pytest"]
+attack = ["torch"]
 
 [tool.setuptools.dynamic]
 version = { attr = "pixelproof.__version__" }

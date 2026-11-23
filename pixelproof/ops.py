@@ -60,9 +60,9 @@ def _blur_matrix(n: int, sigma: float) -> np.ndarray:
     k = gaussian_kernel(sigma)
     r = len(k) // 2
     m = np.zeros((n, n))
-    for i in range(n):
-        for j, kv in enumerate(k):
-            m[i, min(max(i + j - r, 0), n - 1)] += kv
+    rows = np.repeat(np.arange(n), len(k))
+    cols = np.clip(np.arange(n)[:, None] + np.arange(len(k))[None, :] - r, 0, n - 1).ravel()
+    np.add.at(m, (rows, cols), np.tile(k, n))
     return m
 
 
