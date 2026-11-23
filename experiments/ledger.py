@@ -72,7 +72,7 @@ def record(experiment: str, config: dict, results: dict, data: dict | None = Non
         "results": results,
     }
     ledger.parent.mkdir(parents=True, exist_ok=True)
-    with open(ledger, "a", encoding="utf-8") as f:
+    with open(ledger, "a", encoding="utf-8", newline="\n") as f:  # LF on every OS (the file is committed)
         f.write(json.dumps(line, default=_jsonable, sort_keys=True) + "\n")
     return line
 
