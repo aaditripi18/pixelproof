@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import io
 import math
+from functools import lru_cache
 
 import numpy as np
 from PIL import Image
@@ -23,16 +24,16 @@ def mosaic(img: np.ndarray, b: int, offset: tuple[int, int] = (0, 0)) -> np.ndar
     dy, dx = offset
     if not (0 <= dy < b and 0 <= dx < b):
         raise ValueError("offset must satisfy 0 <= offset < b")
-    src = img.astype(np.float64)
-    out = np.empty_like(src)
     h, w = img.shape[:2]
-    ys = _edges(h, b, dy)
-    xs = _edges(w, b, dx)
-    for y0, y1 in zip(ys[:-1], ys[1:]):
-        for x0, x1 in zip(xs[:-1], xs[1:]):
-            block = src[y0:y1, x0:x1]
-            out[y0:y1, x0:x1] = block.mean(axis=(0, 1))
-    return np.clip(np.rint(out), 0, 255).astype(np.uint8)
+    ys = np.array(_edges(h, b, dy))
+    xs = np.array(_edges(w, b, dx))
+    # exact integer block sums (float64 holds them exactly), then the mean, rounded once
+    sums = np.add.reduceat(np.add.reduceat(img.astype(np.float64), ys[:-1], axis=0), xs[:-1], axis=1)
+    hy, wx = np.diff(ys), np.diff(xs)
+    count = np.outer(hy, wx)
+    mean = sums / (count if img.ndim == 2 else count[..., None])
+    small = np.clip(np.rint(mean), 0, 255).astype(np.uint8)
+    return np.repeat(np.repeat(small, hy, axis=0), wx, axis=1)
 
 
 def _edges(n: int, b: int, off: int) -> list[int]:
@@ -53,20 +54,31 @@ def gaussian_kernel(sigma: float) -> np.ndarray:
     return k / k.sum()
 
 
+@lru_cache(maxsize=512)
+def _blur_matrix(n: int, sigma: float) -> np.ndarray:
+    """n x n matrix M with (M @ v) = v convolved with the kernel, edges replicated."""
+    k = gaussian_kernel(sigma)
+    r = len(k) // 2
+    m = np.zeros((n, n))
+    for i in range(n):
+        for j, kv in enumerate(k):
+            m[i, min(max(i + j - r, 0), n - 1)] += kv
+    return m
+
+
 def blur(img: np.ndarray, sigma: float) -> np.ndarray:
     """Separable Gaussian blur, kernel radius ceil(3 sigma), edges replicated. sigma 0 is the identity."""
     if sigma < 0:
         raise ValueError("sigma must be >= 0")
     if sigma == 0:
         return img.copy()
-    k = gaussian_kernel(sigma)
-    r = len(k) // 2
-    src = img.astype(np.float64)
-    pad = [(r, r), (r, r)] + [(0, 0)] * (img.ndim - 2)
-    p = np.pad(src, pad, mode="edge")
     h, w = img.shape[:2]
-    rows = sum(k[i] * p[:, i:i + w] for i in range(len(k)))  # along x
-    out = sum(k[i] * rows[i:i + h] for i in range(len(k)))  # along y
+    my, mx = _blur_matrix(h, float(sigma)), _blur_matrix(w, float(sigma))
+    src = img.astype(np.float64)
+    if img.ndim == 2:
+        out = my @ src @ mx.T
+    else:
+        out = np.einsum("ij,jkc,lk->ilc", my, src, mx)
     return np.clip(np.rint(out), 0, 255).astype(np.uint8)
 
 

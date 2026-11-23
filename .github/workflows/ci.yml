@@ -26,6 +26,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e ".[dev]"
+          python scripts/fetch.py --only census1990_names
       - name: Tests
         run: python -m pytest -q -rs
       - name: RESULTS.md and site data match the ledger

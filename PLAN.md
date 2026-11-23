@@ -312,3 +312,30 @@ GPU-hours, E5 ≤ 8 GPU-hours.
 | 6 | Redactor CLI + verify, E4 corpus, E6 length channel |
 | 7 | report.py → RESULTS + site data; FINDINGS; browser redactor page |
 | 8 | Site deploy, release 1.0.0, completion checks |
+
+## Deviation 2026-11-23 (before any recorded run; only dev-set probes so far)
+
+1. **Name lists.** The SSA and Census 2010 download sites refuse scripted
+   downloads (HTTP 403 and "Request Rejected"; the Census API needs a registered
+   key), and they were not bypassed. Names come instead from the US Census 1990
+   name-frequency files (US-government work, public domain), as distributed in the
+   PyPI package `names` 0.3.0, whose archive is pinned by the SHA-256 PyPI
+   publishes (`data/registry.json`). Their figures match the Census 1990
+   publication (SMITH 1.006%, JAMES 3.318%). First names: the 500 most frequent
+   male and 500 most frequent female names (973 distinct); surnames: the 1,000
+   most frequent. `scripts/build_names.py` writes them to `pixelproof/names/`.
+2. **Disjoint splits by construction.** Frequent names occur in any large draw,
+   so the splits are made disjoint by hashing: a string belongs to the split its
+   SHA-256 bucket (0-9) names (held-out 0-1, dev 2-3, train 4-9), and each stream
+   rejects strings of other buckets. A0 and the attacks' priors use the full
+   generator.
+3. **Rendering details fixed.** All four paddings (including the bottom one) are
+   drawn from 2-8 px. Crops are grayscale with two palettes known to the attacker
+   (light: text 32 on 250; dark: text 230 on 30), so JPEG has no chroma
+   subsampling. Pillow's BASIC layout engine is used on every platform.
+4. **A1 implementation details** (none changes what A1 knows): the search
+   advances in lockstep along x and compares hypotheses on the widest window all
+   of them determine; hypotheses tied at the cut-off are kept up to 16 × the beam
+   (a blank window ties them all exactly); left paddings that cannot fit any
+   string of the type are not tried; if no complete string survives, A1 answers
+   with draws from the prior and the count is recorded.

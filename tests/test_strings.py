@@ -49,6 +49,12 @@ def test_streams_reproducible_and_disjoint():
         assert not set(a) & set(strings.stream(kind, "dev", 2000))
         assert not set(a) & set(strings.stream(kind, "train", 2000))
         assert a != strings.stream(kind, "heldout", 500, offset=1)
+        assert {strings.split_of(kind, x) for x in a} == {"heldout"}
+
+
+def test_split_buckets_cover_and_partition():
+    allb = [b for bs in strings.SPLIT_BUCKETS.values() for b in bs]
+    assert sorted(allb) == list(range(10))
 
 
 def test_unknown_split():
