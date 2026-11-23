@@ -1,0 +1,169 @@
+"""Run A2 training (and E5 fine-tuning) as private Kaggle GPU notebooks.
+
+    python scripts/kaggle.py push-code                      HEAD as the private dataset <user>/pixelproof-code
+    python scripts/kaggle.py train mosaic --minutes 230     push code, start notebook pixelproof-a2-mosaic
+    python scripts/kaggle.py status pixelproof-a2-mosaic
+    python scripts/kaggle.py pull pixelproof-a2-mosaic      weights -> results/models/, log -> results/a2/, ledger line
+
+Kaggle runs only committed code (push-code refuses a dirty tree), unpacked from `git archive`;
+the notebook records the commit (PIXELPROOF_COMMIT; there is no git on Kaggle) and installs this
+machine's Pillow and NumPy versions, so training crops are rendered exactly as the local
+evaluation renders them. The CLI reads its own credentials; this script never does.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import zipfile
+from importlib.metadata import version
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+USER = os.environ.get("PIXELPROOF_KAGGLE_USER", "aadityae5545454")
+CODE = "pixelproof-code"
+PINS = [f"pillow=={version('pillow')}", f"numpy=={version('numpy')}"]
+
+
+def kaggle(*args: str, check: bool = True, timeout: int = 3600) -> subprocess.CompletedProcess:
+    cmd = [sys.executable, "-m", "kaggle", *args]
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                           env={**os.environ, "PYTHONUTF8": "1"}, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        r = subprocess.CompletedProcess(cmd, 1, "", f"timed out after {timeout} s")
+    if check and r.returncode != 0:
+        sys.exit(f"kaggle {' '.join(args[:2])} failed:\n{r.stdout}{r.stderr}")
+    return r
+
+
+def git(*args: str) -> str:
+    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
+
+
+def push_code() -> str:
+    if git("status", "--porcelain", "--untracked-files=no"):
+        sys.exit("commit first: Kaggle runs only committed code")
+    sha = git("rev-parse", "--short", "HEAD")
+    with tempfile.TemporaryDirectory() as d:
+        d = Path(d)
+        archive = d / "pixelproof.zip.bin"  # Kaggle unpacks .zip uploads; the same bytes under another name
+        subprocess.run(["git", "archive", "--format=zip", "--prefix=pixelproof/", "-o", str(archive), "HEAD"],
+                       cwd=ROOT, check=True)
+        (d / "COMMIT").write_text(sha + "\n", encoding="utf-8")
+        (d / "dataset-metadata.json").write_text(json.dumps(
+            {"title": CODE, "id": f"{USER}/{CODE}", "licenses": [{"name": "other"}]}), encoding="utf-8")
+        if kaggle("datasets", "status", f"{USER}/{CODE}", check=False).returncode == 0:
+            kaggle("datasets", "version", "-p", str(d), "-m", f"code {sha}")
+        else:
+            kaggle("datasets", "create", "-p", str(d))  # private unless --public
+    for _ in range(90):  # Kaggle can report ready before it serves the new version
+        with tempfile.TemporaryDirectory() as d:
+            r = kaggle("datasets", "download", f"{USER}/{CODE}", "-f", "COMMIT", "-p", d, check=False)
+            got = [p for p in Path(d).rglob("*") if p.is_file()]
+            if r.returncode == 0 and got:
+                data = got[0].read_bytes()
+                if data[:2] == b"PK":
+                    with zipfile.ZipFile(got[0]) as z:
+                        data = z.read(z.namelist()[0])
+                if data.decode().strip() == sha:
+                    print(f"Kaggle serves code {sha}", flush=True)
+                    return sha
+        time.sleep(10)
+    sys.exit("Kaggle did not serve the new code within 15 minutes")
+
+
+def notebook(sha: str, train_args: str) -> str:
+    return f'''import os, subprocess, sys, zipfile, glob
+src = glob.glob("/kaggle/input/**/pixelproof.zip.bin", recursive=True)[0]
+zipfile.ZipFile(src).extractall("/tmp/code")
+code = "/tmp/code/pixelproof"
+subprocess.run([sys.executable, "-m", "pip", "install", "-q", {", ".join(repr(p) for p in PINS)}], check=True)
+subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--no-deps", "-e", code], check=True)
+env = {{**os.environ, "PIXELPROOF_COMMIT": "{sha}", "PYTHONUNBUFFERED": "1"}}
+r = subprocess.run([sys.executable, "-m", "experiments.train_a2", {train_args}, "--out", "/kaggle/working/out"],
+                   cwd=code, env=env)
+sys.exit(r.returncode)
+'''
+
+
+def start(name: str, sha: str, train_args: str) -> None:
+    with tempfile.TemporaryDirectory() as d:
+        d = Path(d)
+        (d / "run.py").write_text(notebook(sha, train_args), encoding="utf-8")
+        (d / "kernel-metadata.json").write_text(json.dumps({
+            "id": f"{USER}/{name}", "title": name, "code_file": "run.py", "language": "python",
+            "kernel_type": "script", "is_private": True, "enable_gpu": True, "enable_tpu": False,
+            "enable_internet": True, "dataset_sources": [f"{USER}/{CODE}"], "competition_sources": [],
+            "kernel_sources": []}), encoding="utf-8")
+        kaggle("kernels", "push", "-p", str(d))
+    print(f"started {USER}/{name} at code {sha}", flush=True)
+
+
+def status(name: str) -> str:
+    r = kaggle("kernels", "status", f"{USER}/{name}", check=False)
+    out = (r.stdout + r.stderr).strip().splitlines()
+    return out[-1] if out else ""
+
+
+def pull(name: str) -> None:
+    sys.path.insert(0, str(ROOT))
+    from experiments import ledger
+    with tempfile.TemporaryDirectory() as d:
+        kaggle("kernels", "output", f"{USER}/{name}", "-p", d, timeout=7200)
+        d = Path(d)
+        logs = list(d.rglob("a2_*_train.json"))
+        if not logs:
+            sys.exit(f"{name}: no training log in the output (see {USER}/{name} on Kaggle)")
+        models = ROOT / "results" / "models"
+        models.mkdir(parents=True, exist_ok=True)
+        (ROOT / "results" / "a2").mkdir(parents=True, exist_ok=True)
+        for log in logs:
+            info = json.loads(log.read_text(encoding="utf-8"))
+            weights = log.with_name(log.name.replace("_train.json", ".pt"))
+            tag = name.removeprefix("pixelproof-")
+            dest = models / f"{tag}.pt"
+            shutil.copy2(weights, dest)
+            shutil.copy2(log, ROOT / "results" / "a2" / f"{tag}_train.json")
+            digest = hashlib.sha256(dest.read_bytes()).hexdigest()
+            ledger.record(f"train_{tag}", {k: info[k] for k in ("op", "batch", "lr", "fixed", "init")},
+                          {k: info[k] for k in ("steps", "params", "best_dev_greedy_char_acc", "device", "torch")},
+                          {"weights_sha256": digest, "kaggle_kernel": f"{USER}/{name}"},
+                          git={"commit": info["commit"], "dirty": False, "where": "kaggle"})
+            print(f"{tag}: {info['steps']} steps, best dev greedy char acc {info['best_dev_greedy_char_acc']:.4f}, "
+                  f"weights {digest[:12]}")
+
+
+def main(argv=None) -> None:
+    ap = argparse.ArgumentParser()
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("push-code")
+    t = sub.add_parser("train")
+    t.add_argument("op", choices=("mosaic", "blur"))
+    t.add_argument("--minutes", type=float, required=True)
+    t.add_argument("--name", default=None)
+    t.add_argument("--extra", default="", help="more train_a2 arguments, e.g. '--batch 192'")
+    for c in ("status", "pull"):
+        sub.add_parser(c).add_argument("name")
+    a = ap.parse_args(argv)
+    if a.cmd == "push-code":
+        push_code()
+    elif a.cmd == "train":
+        sha = push_code()
+        args = ["--op", a.op, "--minutes", str(a.minutes), *a.extra.split()]
+        start(a.name or f"pixelproof-a2-{a.op}", sha, ", ".join(repr(x) for x in args))
+    elif a.cmd == "status":
+        print(status(a.name))
+    else:
+        pull(a.name)
+
+
+if __name__ == "__main__":
+    main()
