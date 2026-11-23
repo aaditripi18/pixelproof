@@ -28,6 +28,7 @@ from .. import ops, render as R, strings
 
 INK_MARGIN = 2  # px: the next glyph's ink may start this far left of its pen position
 TIE_POOL = 16  # at most beam * TIE_POOL hypotheses survive a prune through exact ties
+POOL = 4  # the hard cap on hypotheses between frontiers is beam * TIE_POOL * POOL
 CHUNK = 512  # hypotheses scored per batch (memory: CHUNK x H x W floats)
 
 
@@ -151,7 +152,7 @@ class Search:
 
         for X in self._frontiers(w_img, self.offset):
             ready, pending = [], hyps
-            cap = self.beam * TIE_POOL  # the pool stays bounded while a frontier needs several characters
+            cap = self.beam * TIE_POOL * POOL  # the pool stays bounded while a frontier needs several characters
             while pending:
                 grown = []
                 for h in pending:
