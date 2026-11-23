@@ -13,3 +13,4 @@ data/raw/
 # generated image sets and model weights: release assets with hashes in an index file
 data/generated/
 results/models/
+results/logs/
