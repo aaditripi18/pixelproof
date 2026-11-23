@@ -47,3 +47,10 @@ def test_committed_results_match_the_ledger(tmp_path, monkeypatch):
     report.main()
     assert (tmp_path / "RESULTS.md").read_bytes() == (ROOT / "docs" / "RESULTS.md").read_bytes()
     assert (tmp_path / "data.json").read_bytes() == (ROOT / "site" / "data.json").read_bytes()
+
+
+def test_ledger_lines_end_in_lf(tmp_path):
+    """Regression: text mode on Windows wrote CRLF into the committed ledger."""
+    path = tmp_path / "l.jsonl"
+    ledger.record("x", {}, {}, ledger=path)
+    assert b"\r\n" not in path.read_bytes() and path.read_bytes().endswith(b"\n")
