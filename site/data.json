@@ -78,6 +78,14 @@
   {
    "commit": "a06078a",
    "experiment": "e6_length"
+  },
+  {
+   "commit": "cca66ce",
+   "experiment": "train_a2-blur"
+  },
+  {
+   "commit": "cca66ce",
+   "experiment": "train_a2-mosaic"
   }
  ]
 }
