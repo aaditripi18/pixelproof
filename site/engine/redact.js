@@ -6,6 +6,7 @@
   "use strict";
   var QUANTUM_PER_HEIGHT = 2.0;
   var MAX_GROW = 0.5;
+  var LOSSY_MARGIN = 2;
   var FILL = [0, 0, 0];
 
   function px(img, x, y) {
@@ -104,6 +105,9 @@
     tol = tol || 0;
     return boxes.map(function (b0) {
       var g = grow(img, clip(b0, img.w, img.h), tol);
+      if (tol > 0) {  /* lossy source: faint anti-aliased ink within tol of the background sits 1-2 px out */
+        g = clip({ x: g.x - LOSSY_MARGIN, y: g.y - LOSSY_MARGIN, w: g.w + 2 * LOSSY_MARGIN, h: g.h + 2 * LOSSY_MARGIN }, img.w, img.h);
+      }
       var p = padWidth(img, g, quantum, tol);
       return { box: p.box, inkCleared: ringUniform(img, p.box, tol), widthPadded: p.full };
     });

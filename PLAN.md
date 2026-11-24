@@ -404,3 +404,27 @@ reported as such:
    identical at both commits (`git diff 2f3d8b5 3c7b01a -- pixelproof/
    experiments/cells.py experiments/grid.py` is empty), so the A1 rows are those
    E0 checked.
+
+## Amendment 2026-11-24 (2): E4b and H9b, the lossy-source margin (before E4b runs)
+
+E4 (recorded at `bf042cb`) found 9 of the 50 outputs redacted from JPEG sources
+leaving 1-10 pixels of the secret's ink outside the box: anti-aliased edge pixels
+within the growth tolerance (24 grey levels) of the background, all exactly 1 px
+outside. Rule 2 allows none. Fix (`pixelproof/redact.py`, and the browser engine):
+when growth had to tolerate compression noise (tol > 0), the grown box gets
+2 px more on every side. E4's results stay as recorded.
+
+- **E4b.** E4's second part (10 channels × 50 source documents, redacted and
+  verified, rule 2 checked against ground truth, both attacks on the boxes) on a
+  fresh held-out sub-stream (offset 5), with the fix.
+- **H9b. The fixed redactor passes on fresh documents.** In E4b, `verify` passes
+  all 500 outputs and no output leaves any pixel of the secret's ink outside its
+  boxes (0 of 500). Supported only if both hold.
+- **Shuffled-secret control (descriptive, post hoc).** E4 gave H10 "partial" for
+  digits and emails: lifts of +0.01 to +0.02 over A0 on boxes whose pixels are one
+  solid colour. E4b also scores each attack's guesses against the same type's
+  secrets in a shuffled order. A box that carries nothing gives the same accuracy
+  against true and shuffled secrets; a lift over A0 that also appears against
+  shuffled secrets comes from the guess (a fixed answer can score differently from
+  A0's random draw under edit-distance accuracy), not from the image. H10's verdict
+  is not changed by this.
