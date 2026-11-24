@@ -80,6 +80,10 @@
    "experiment": "e0_validation"
   },
   {
+   "commit": "a1402ac",
+   "experiment": "e0d_solid"
+  },
+  {
    "commit": "de60444",
    "experiment": "e3_information"
   },
