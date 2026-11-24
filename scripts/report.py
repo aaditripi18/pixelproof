@@ -24,7 +24,7 @@ from pixelproof import metrics as M  # noqa: E402
 LEDGER = ROOT / "results" / "ledger.jsonl"
 OUT = ROOT / "docs" / "RESULTS.md"
 SITE_DATA = ROOT / "site" / "data.json"
-IDS = ["H1", "H2", "H3", "H4", "H5", "H6", "H7", "H8", "H9", "H10", "H11", "H11b", "H12"]
+IDS = ["H1", "H2", "H3", "H4", "H5", "H6", "H7", "H8", "H9", "H9b", "H10", "H11", "H11b", "H12"]
 NOT_RUN = "its experiment has no ledger line yet"
 
 
@@ -213,6 +213,16 @@ def h9(runs):
                 f"; passed {r['outputs_passed']} of {r['outputs_total']} pixelproof outputs (rule: 100% and 100%)")
 
 
+def h9b(runs):
+    e4b = runs.get("e4b")
+    if not e4b:
+        return None, NOT_RUN
+    r = e4b["results"]
+    ok = r["outputs_passed"] == r["outputs_total"] and r["ink_outside_docs"] == 0
+    return ok, (f"fresh documents: verify passed {r['outputs_passed']} of {r['outputs_total']} outputs; "
+                f"{r['ink_outside_docs']} left ink of the secret outside their boxes (rule: all pass, none leave ink)")
+
+
 def h10(runs):
     e4 = runs.get("e4_redactor")
     if not e4:
@@ -259,7 +269,7 @@ def h12(runs):
                          f"pairs (rule: at most 1 of 4)")
 
 
-RULES = {"H1": h1, "H2": h2, "H3": h3, "H4": h4, "H5": h5, "H6": h6, "H7": h7, "H8": h8, "H9": h9, "H10": h10,
+RULES = {"H1": h1, "H2": h2, "H3": h3, "H4": h4, "H5": h5, "H6": h6, "H7": h7, "H8": h8, "H9": h9, "H9b": h9b, "H10": h10,
          "H11": h11, "H11b": h11b, "H12": h12}
 
 
