@@ -72,6 +72,14 @@
    "experiment": "dev_survey_beam32"
   },
   {
+   "commit": "b21fe8e",
+   "experiment": "dev_tune_a2"
+  },
+  {
+   "commit": "3c7b01a",
+   "experiment": "e0_validation"
+  },
+  {
    "commit": "de60444",
    "experiment": "e3_information"
   },
@@ -82,6 +90,10 @@
   {
    "commit": "cca66ce",
    "experiment": "train_a2-blur"
+  },
+  {
+   "commit": "12c1c9d",
+   "experiment": "train_a2-blur-continued"
   },
   {
    "commit": "cca66ce",

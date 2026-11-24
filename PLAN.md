@@ -382,3 +382,25 @@ reported as such:
   character of the length for ≥ 80% of documents (control), and the mean
   absolute length error on pixelproof's boxes is at least twice that on tight
   boxes. Supported only if both hold for both types.
+
+## Deviation 2026-11-24: E0b's "impossible" cell, and the order of E0 and E1 (before E1's final stage)
+
+1. **E0b failed one check, as recorded** (ledger `e0_validation`, commit `3c7b01a`):
+   at the cell built to be impossible (16 px digits, one 36 px block per four
+   characters), A1 reached character accuracy 0.328 against A0's 0.252, more
+   than 0.02 above it; A2 was within 0.02, and both easy-cell checks passed.
+   This is not a broken attack: the cell is not impossible. Each 36 px block
+   still records the total ink of about four digits, and E3 (recorded before
+   this) measured that 97.1% of single-character substitutions still change a
+   24 px mosaic. The failure is reported as a finding, unchanged.
+2. **E0d, a control that is uninformative by construction** (added now, before
+   it runs, and reported as post hoc): A1 and A2 on solid crops, every pixel the
+   background value, of the same sizes as 100 dev samples of that cell. The
+   pixels carry nothing about the string, so an attack that is not leaking the
+   truth from somewhere else must be within 0.02 of A0's character accuracy.
+   E1's final stage runs only if E0d passes.
+3. **Order.** E1's stage a1 (A0 and A1 on held-out strings) was started at
+   `2f3d8b5`, before E0 ran at `3c7b01a`. The package and the cell code are
+   identical at both commits (`git diff 2f3d8b5 3c7b01a -- pixelproof/
+   experiments/cells.py experiments/grid.py` is empty), so the A1 rows are those
+   E0 checked.
