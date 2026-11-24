@@ -135,3 +135,18 @@ def test_cli_redact_and_verify(tmp_path, capsys):
     pdf.write_bytes(C.pdf_text(doc))
     assert cli.main(["redact", str(pdf), str(tmp_path / "out.pdf"), "--find", re.escape("ann.lee@example.org")]) == 0
     assert b"ann.lee" not in (tmp_path / "out.pdf").read_bytes()
+
+
+def test_jpeg_sources_leave_no_ink_outside():
+    """Regression (E4): faint anti-aliased ink within the JPEG tolerance stayed 1 px outside the box."""
+    rng = np.random.default_rng(7)
+    for i, (kind, size) in enumerate([("digits", 20), ("hex", 20), ("name", 12), ("email", 16), ("digits", 12),
+                                      ("email", 28), ("digits", 16), ("hex", 28)]):
+        secret = S.stream(kind, "dev", 10, offset=12)[i]
+        src = C.source_doc("jpeg_exif_thumbnail", kind, secret, size, rng)
+        out, used = X.redact_image(src["data"], src["user_boxes"])
+        ink = (src["orig"].astype(int) != src["clean"].astype(int)).any(axis=2)
+        inside = np.zeros(ink.shape, bool)
+        for b in used:
+            inside[b.y:b.y + b.h, b.x:b.x + b.w] = True
+        assert not (ink & ~inside).any(), (kind, size)

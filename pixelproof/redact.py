@@ -25,6 +25,7 @@ from PIL import Image
 FILL = (0, 0, 0)
 QUANTUM_PER_HEIGHT = 2.0  # width quantum = 2 x box height: about four characters of the boxed text
 MAX_GROW = 0.5  # a box grows by at most half its height on each side to clear ink
+LOSSY_MARGIN = 2  # px added on every side after growing, when growth had to tolerate compression noise
 
 
 @dataclass(frozen=True)
@@ -132,6 +133,8 @@ def place(img: np.ndarray, boxes: list[Box], quantum: float | None = None, tol: 
     out = []
     for b in boxes:
         g = grow(img, b.clip(w, h), tol)
+        if tol > 0:  # lossy source: faint anti-aliased ink within tol of the background sits 1-2 px out
+            g = Box(g.x - LOSSY_MARGIN, g.y - LOSSY_MARGIN, g.w + 2 * LOSSY_MARGIN, g.h + 2 * LOSSY_MARGIN).clip(w, h)
         padded, full = pad_width(img, g, quantum, tol)
         out.append(padded)
         if report is not None:
