@@ -46,9 +46,9 @@
    "verdict": "supported"
   },
   {
-   "evidence": "its experiment has no ledger line yet",
+   "evidence": "fresh documents: verify passed 500 of 500 outputs; 0 left ink of the secret outside their boxes (rule: all pass, none leave ink)",
    "id": "H9b",
-   "verdict": "not judged"
+   "verdict": "supported"
   },
   {
    "evidence": "digits: A1 0.258, A2 0.266 vs A0 0.248 -> partial; email: A1 0.413, A2 0.430 vs A0 0.430 -> partial; hex: A1 0.114, A2 0.120 vs A0 0.113 -> safe; name: A1 0.090, A2 0.107 vs A0 0.124 -> safe (rule: safe for every type)",
@@ -95,6 +95,10 @@
   {
    "commit": "bf042cb",
    "experiment": "e4_redactor"
+  },
+  {
+   "commit": "c223dbc",
+   "experiment": "e4b"
   },
   {
    "commit": "a06078a",
