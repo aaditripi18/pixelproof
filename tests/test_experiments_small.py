@@ -36,3 +36,33 @@ def test_map_shards_merge(tmp_path, monkeypatch):
     (tmp_path / "e1.shard9of9.jsonl").write_text(json.dumps({**rows[0], "commit": "zzz"}) + "\n", encoding="utf-8")
     with pytest.raises(SystemExit):
         run_map.merge_shards("e1")
+
+
+def test_map_leftover_cells_rerun_as_parts(tmp_path, monkeypatch):
+    """Regression: Kaggle's 12 h limit cancelled shards with cells still running. The missing cells are found,
+    packed `per` to a notebook (slowest first), rerun as named parts, and merged with the shard rows."""
+    import importlib.util
+    from pathlib import Path
+    from experiments import run_map
+    from experiments.cells import Cell
+    cells = [Cell("name", "mosaic", 6, 16), Cell("name", "mosaic", 8, 16), Cell("name", "blur", 2, 16),
+             Cell("name", "blur", 3, 16)]
+    monkeypatch.setitem(run_map.CELLS, "e1", lambda: cells)
+    monkeypatch.setitem(run_map.N, "e1", 2)
+    monkeypatch.setattr(run_map, "A1_DIR", tmp_path)
+    monkeypatch.setattr(run_map.ledger, "git_state", lambda: {"commit": "abc1234", "dirty": False})
+    run_map.stage_a1("e1", 1, (0, 4), tmp_path)  # a "cancelled" shard: only cell 0 finished
+    spec = importlib.util.spec_from_file_location("kag_rest", Path(__file__).resolve().parents[1] / "scripts" / "kaggle.py")
+    kag = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(kag)
+    jobs = kag.rest_jobs("e1", per=2)
+    assert [n for n, _ in jobs] == ["pixelproof-e1-a1-rest0", "pixelproof-e1-a1-rest1"]
+    assert jobs[0][1][jobs[0][1].index("--cells") + 1] == "2,3"  # blur first
+    for name, argv in jobs:
+        a = argv[argv.index("--cells") + 1]
+        tag = argv[argv.index("--tag") + 1]
+        run_map.stage_a1("e1", 1, out_dir=tmp_path, cells_idx=[int(x) for x in a.split(",")], tag=tag)
+    assert kag.rest_jobs("e1") == []
+    run_map.merge_shards("e1")
+    rows = [json.loads(s) for s in (tmp_path / "e1.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert [r["key"] for r in rows] == [c.key() for c in cells]

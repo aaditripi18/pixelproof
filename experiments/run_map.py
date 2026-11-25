@@ -79,7 +79,7 @@ def _load(path) -> dict:
 
 
 def stage_a1(exp: str, workers: int, shard: tuple[int, int] = (0, 1), out_dir=None,
-             deadline_hours: float | None = None) -> None:
+             deadline_hours: float | None = None, cells_idx: list[int] | None = None, tag: str | None = None) -> None:
     """A0 and A1 on every cell not yet in the output file; with a shard i/n only cells i, i+n, ...; with a
     deadline, cells not started by then are left for another session (a Kaggle notebook stops at 12 h)."""
     git = ledger.git_state()
@@ -87,13 +87,18 @@ def stage_a1(exp: str, workers: int, shard: tuple[int, int] = (0, 1), out_dir=No
         sys.exit("commit first: stage a1 rows are stamped with the commit that computed them")
     out = Path(out_dir) if out_dir else A1_DIR
     out.mkdir(parents=True, exist_ok=True)
-    path = out / (f"{exp}.jsonl" if shard == (0, 1) else f"{exp}.shard{shard[0]}of{shard[1]}.jsonl")
+    if tag:  # a named part (e.g. leftover cells rerun on Kaggle): merged like a shard
+        path = out / f"{exp}.{tag}.jsonl"
+    else:
+        path = out / (f"{exp}.jsonl" if shard == (0, 1) else f"{exp}.shard{shard[0]}of{shard[1]}.jsonl")
     done = _load(path)
     commits = {r["commit"] for r in done.values()} | {git["commit"]}
     if not same_attack_code(commits):
         sys.exit(f"{path} holds rows from {sorted(commits - {git['commit']})}, and the attack code differs from HEAD "
                  f"{git['commit']} (move the file aside to restart)")
-    cells = [c for c in CELLS[exp]()[shard[0]::shard[1]] if c.key() not in done]
+    every = CELLS[exp]()
+    chosen = [every[i] for i in cells_idx] if cells_idx is not None else every[shard[0]::shard[1]]
+    cells = [c for c in chosen if c.key() not in done]
     deadline = time.time() + 3600 * deadline_hours if deadline_hours else None
     print(f"{exp} a1 shard {shard[0]}/{shard[1]}: {len(done)} cells done, {len(cells)} to run at {git['commit']}",
           flush=True)
@@ -113,7 +118,7 @@ def merge_shards(exp: str) -> None:
     """Shard files (pulled from Kaggle) into results/a1/<exp>.jsonl; the rows' commits must agree on the attack
     code (same_attack_code)."""
     rows = _load(A1_DIR / f"{exp}.jsonl")
-    for p in sorted(A1_DIR.glob(f"{exp}.shard*.jsonl")):
+    for p in sorted(A1_DIR.glob(f"{exp}.*.jsonl")):  # shards and named parts
         rows.update(_load(p))
     commits = {r["commit"] for r in rows.values()}
     if not same_attack_code(commits):
@@ -169,14 +174,17 @@ def main(argv=None) -> None:
     ap.add_argument("--shard", default="0/1", help="i/n: only cells i, i+n, ... (Kaggle CPU notebooks)")
     ap.add_argument("--out-dir", default=None)
     ap.add_argument("--deadline-hours", type=float, default=None)
-    ap.add_argument("--merge", action="store_true", help="merge results/a1/<exp>.shard*.jsonl into <exp>.jsonl")
+    ap.add_argument("--merge", action="store_true", help="merge results/a1/<exp>.*.jsonl into <exp>.jsonl")
+    ap.add_argument("--cells", default=None, help="comma-separated cell indices (overrides --shard)")
+    ap.add_argument("--tag", default=None, help="output part name: results/a1/<exp>.<tag>.jsonl")
     a = ap.parse_args(argv)
     if a.merge:
         merge_shards(a.exp)
         return
     if a.stage == "a1":
         i, n = (int(v) for v in a.shard.split("/"))
-        stage_a1(a.exp, a.workers, (i, n), a.out_dir, a.deadline_hours)
+        idx = [int(x) for x in a.cells.split(",")] if a.cells else None
+        stage_a1(a.exp, a.workers, (i, n), a.out_dir, a.deadline_hours, idx, a.tag)
     else:
         if not (a.a2_mosaic and a.a2_blur and a.alpha is not None):
             sys.exit("stage final needs --a2-mosaic, --a2-blur and --alpha")
