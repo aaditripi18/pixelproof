@@ -151,42 +151,69 @@ def shard_name(exp: str, i: int, n: int) -> str:
 
 
 def start_shards(exp: str, n: int, hours: float, only: list[int] | None = None, wait: int = 600) -> None:
-    """Stage a1 of a map as n CPU notebooks (4 cores, no GPU quota), each stopping new cells after `hours`.
+    """Stage a1 of a map as n CPU notebooks (4 cores, no GPU quota), each stopping new cells after `hours`."""
+    jobs = []
+    for i in (only if only is not None else range(n)):
+        jobs.append((shard_name(exp, i, n), [exp, "--stage", "a1", "--shard", f"{i}/{n}", "--workers", "4",
+                                             "--deadline-hours", str(hours)]))
+    queue(jobs, wait)
 
-    Kaggle runs at most 5 CPU sessions at once: a refused shard is retried every `wait` seconds until it starts.
-    """
+
+def queue(jobs: list[tuple[str, list[str]]], wait: int = 600) -> None:
+    """Start each (notebook name, run_map arguments) job. Kaggle runs at most 5 CPU sessions at once: a refused
+    or offline push is retried every `wait` seconds until it starts."""
     sha = push_code()
-    pending = list(only if only is not None else range(n))
+    pending = list(jobs)
     while pending:
-        i = pending[0]
-        args = ", ".join(repr(x) for x in [exp, "--stage", "a1", "--shard", f"{i}/{n}", "--workers", "4",
-                                           "--deadline-hours", str(hours)])
-        src = notebook(sha, args, module="experiments.run_map", out_flag="--out-dir", out="/kaggle/working/a1")
+        name, argv = pending[0]
+        src = notebook(sha, ", ".join(repr(x) for x in argv), module="experiments.run_map", out_flag="--out-dir",
+                       out="/kaggle/working/a1")
         try:
-            start(shard_name(exp, i, n), sha, "", source=src, gpu=False)
+            start(name, sha, "", source=src, gpu=False)
             pending.pop(0)
         except PushRefused as err:
-            print(f"{time.strftime('%H:%M')} {shard_name(exp, i, n)} waits: {err}", flush=True)
+            print(f"{time.strftime('%H:%M')} {name} waits: {err}", flush=True)
             time.sleep(wait)
 
 
-def pull_shards(exp: str, n: int) -> None:
+def rest_jobs(exp: str, per: int = 4, prefix: str = "rest") -> list[tuple[str, list[str]]]:
+    """The cells of a map not yet in results/a1 (main file, shards, parts), `per` to a notebook: with one cell per
+    core and no deadline, each cell has a whole 12 h session. Slowest kinds first (blur, then hex)."""
+    sys.path.insert(0, str(ROOT))
+    from experiments.run_map import A1_DIR, CELLS, _load
+    done = {}
+    for f in sorted(A1_DIR.glob(f"{exp}*.jsonl")):
+        done.update(_load(f))
+    every = CELLS[exp]()
+    missing = [i for i, c in enumerate(every) if c.key() not in done]
+    missing.sort(key=lambda i: (every[i].op != "blur", every[i].kind != "hex", i))
+    jobs = []
+    for j in range(0, len(missing), per):
+        tag = f"{prefix}{j // per}"
+        idx = ",".join(str(i) for i in missing[j:j + per])
+        jobs.append((f"pixelproof-{exp}-a1-{tag}", [exp, "--stage", "a1", "--cells", idx, "--tag", tag,
+                                                    "--workers", str(per)]))
+    return jobs
+
+
+def pull_shards(exp: str, names: list[str]) -> None:
+    """Rows from finished notebooks into results/a1. A cancelled notebook (Kaggle's 12 h limit) keeps the rows
+    it wrote, so those are pulled too; its missing cells go to `rest`."""
     dest = ROOT / "results" / "a1"
     dest.mkdir(parents=True, exist_ok=True)
-    for i in range(n):
-        name = shard_name(exp, i, n)
+    for name in names:
         st = status(name)
-        if "COMPLETE" not in st:
+        if not any(k in st for k in ("COMPLETE", "CANCEL", "ERROR")):
             print(f"{name}: {st}")
             continue
         with tempfile.TemporaryDirectory() as d:
             kaggle("kernels", "output", f"{USER}/{name}", "-p", d, timeout=3600)
-            got = list(Path(d).rglob(f"{exp}.shard{i}of{n}.jsonl"))
+            got = list(Path(d).rglob(f"{exp}.*.jsonl"))
             if not got:
-                print(f"{name}: no rows in the output")
+                print(f"{name}: no rows in the output ({st})")
                 continue
             shutil.copy2(got[0], dest / got[0].name)
-            print(f"{name}: {len(got[0].read_text(encoding='utf-8').splitlines())} cells")
+            print(f"{name}: {len(got[0].read_text(encoding='utf-8').splitlines())} cells ({st.split('.')[-1]})")
 
 
 def status(name: str) -> str:
@@ -243,6 +270,12 @@ def main(argv=None) -> None:
     ps = sub.add_parser("pull-shards")
     ps.add_argument("exp")
     ps.add_argument("n", type=int)
+    ps.add_argument("--rest", type=int, default=0, help="also pull the first N rest notebooks")
+    rs = sub.add_parser("rest")
+    rs.add_argument("exp")
+    rs.add_argument("--per", type=int, default=4)
+    rs.add_argument("--prefix", default="rest")
+    rs.add_argument("--dry-run", action="store_true")
     for c in ("status", "pull"):
         sub.add_parser(c).add_argument("name")
     a = ap.parse_args(argv)
@@ -259,7 +292,14 @@ def main(argv=None) -> None:
     elif a.cmd == "shards":
         start_shards(a.exp, a.n, a.hours, [int(x) for x in a.only.split(",")] if a.only else None)
     elif a.cmd == "pull-shards":
-        pull_shards(a.exp, a.n)
+        names = [shard_name(a.exp, i, a.n) for i in range(a.n)] + [f"pixelproof-{a.exp}-a1-rest{j}" for j in range(a.rest)]
+        pull_shards(a.exp, names)
+    elif a.cmd == "rest":
+        jobs = rest_jobs(a.exp, a.per, a.prefix)
+        for name, argv in jobs:
+            print(name, " ".join(argv))
+        if not a.dry_run:
+            queue(jobs)
     elif a.cmd == "status":
         print(status(a.name))
     else:
