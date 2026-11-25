@@ -81,7 +81,8 @@ def push_code() -> str:
     sys.exit("Kaggle did not serve the new code within 15 minutes")
 
 
-def notebook(sha: str, train_args: str, init: str | None = None) -> str:
+def notebook(sha: str, train_args: str, init: str | None = None, module: str = "experiments.train_a2",
+             out_flag: str = "--out", out: str = "/kaggle/working/out") -> str:
     init_line = (f'init = ["--init", glob.glob("/kaggle/input/**/{init}", recursive=True)[0]]\n' if init
                  else "init = []\n")
     return f'''import os, subprocess, sys, zipfile, glob
@@ -91,7 +92,7 @@ code = "/tmp/code/pixelproof"
 subprocess.run([sys.executable, "-m", "pip", "install", "-q", {", ".join(repr(p) for p in PINS)}], check=True)
 subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--no-deps", "-e", code], check=True)
 env = {{**os.environ, "PIXELPROOF_COMMIT": "{sha}", "PYTHONUNBUFFERED": "1"}}
-r = subprocess.run([sys.executable, "-m", "experiments.train_a2", {train_args}, *init, "--out", "/kaggle/working/out"],
+r = subprocess.run([sys.executable, "-m", "{module}", {train_args}, *init, "{out_flag}", "{out}"],
                    cwd=code, env=env)
 sys.exit(r.returncode)
 '''
@@ -112,17 +113,51 @@ def push_weights(paths: list[str]) -> None:
     print(f"uploaded {USER}/{WEIGHTS}")
 
 
-def start(name: str, sha: str, train_args: str, init: str | None = None) -> None:
+def start(name: str, sha: str, train_args: str, init: str | None = None, source: str | None = None,
+          gpu: bool = True) -> None:
     with tempfile.TemporaryDirectory() as d:
         d = Path(d)
-        (d / "run.py").write_text(notebook(sha, train_args, init), encoding="utf-8")
+        (d / "run.py").write_text(source or notebook(sha, train_args, init), encoding="utf-8")
         (d / "kernel-metadata.json").write_text(json.dumps({
             "id": f"{USER}/{name}", "title": name, "code_file": "run.py", "language": "python",
-            "kernel_type": "script", "is_private": True, "enable_gpu": True, "enable_tpu": False,
+            "kernel_type": "script", "is_private": True, "enable_gpu": gpu, "enable_tpu": False,
             "enable_internet": True, "dataset_sources": [f"{USER}/{CODE}"] + ([f"{USER}/{WEIGHTS}"] if init else []), "competition_sources": [],
             "kernel_sources": []}), encoding="utf-8")
         kaggle("kernels", "push", "-p", str(d))
     print(f"started {USER}/{name} at code {sha}", flush=True)
+
+
+def shard_name(exp: str, i: int, n: int) -> str:
+    return f"pixelproof-{exp}-a1-{i}of{n}"
+
+
+def start_shards(exp: str, n: int, hours: float) -> None:
+    """Stage a1 of a map as n CPU notebooks (4 cores, no GPU quota), each stopping new cells after `hours`."""
+    sha = push_code()
+    for i in range(n):
+        args = ", ".join(repr(x) for x in [exp, "--stage", "a1", "--shard", f"{i}/{n}", "--workers", "4",
+                                           "--deadline-hours", str(hours)])
+        src = notebook(sha, args, module="experiments.run_map", out_flag="--out-dir", out="/kaggle/working/a1")
+        start(shard_name(exp, i, n), sha, "", source=src, gpu=False)
+
+
+def pull_shards(exp: str, n: int) -> None:
+    dest = ROOT / "results" / "a1"
+    dest.mkdir(parents=True, exist_ok=True)
+    for i in range(n):
+        name = shard_name(exp, i, n)
+        st = status(name)
+        if "COMPLETE" not in st:
+            print(f"{name}: {st}")
+            continue
+        with tempfile.TemporaryDirectory() as d:
+            kaggle("kernels", "output", f"{USER}/{name}", "-p", d, timeout=3600)
+            got = list(Path(d).rglob(f"{exp}.shard{i}of{n}.jsonl"))
+            if not got:
+                print(f"{name}: no rows in the output")
+                continue
+            shutil.copy2(got[0], dest / got[0].name)
+            print(f"{name}: {len(got[0].read_text(encoding='utf-8').splitlines())} cells")
 
 
 def status(name: str) -> str:
@@ -171,6 +206,13 @@ def main(argv=None) -> None:
     t.add_argument("--fixed", default=None, help="E5: JSON of the one setting to fine-tune on")
     t.add_argument("--init", default=None, help="E5: weights file name in the weights dataset")
     sub.add_parser("push-weights").add_argument("paths", nargs="+")
+    sh = sub.add_parser("shards")
+    sh.add_argument("exp")
+    sh.add_argument("n", type=int)
+    sh.add_argument("--hours", type=float, default=10.5)
+    ps = sub.add_parser("pull-shards")
+    ps.add_argument("exp")
+    ps.add_argument("n", type=int)
     for c in ("status", "pull"):
         sub.add_parser(c).add_argument("name")
     a = ap.parse_args(argv)
@@ -184,6 +226,10 @@ def main(argv=None) -> None:
         start(a.name or f"pixelproof-a2-{a.op}", sha, ", ".join(repr(x) for x in args), a.init)
     elif a.cmd == "push-weights":
         push_weights(a.paths)
+    elif a.cmd == "shards":
+        start_shards(a.exp, a.n, a.hours)
+    elif a.cmd == "pull-shards":
+        pull_shards(a.exp, a.n)
     elif a.cmd == "status":
         print(status(a.name))
     else:
