@@ -104,3 +104,19 @@ def test_kaggle_push_refusal_is_an_error(monkeypatch):
         a, 0, "Kernel push error: Maximum batch CPU session count of 5 reached.", ""))
     with pytest.raises(kag.PushRefused):
         kag.start("x", "abc1234", "", source="print(1)", gpu=False)
+
+
+def test_kaggle_push_offline_is_retried_not_fatal(monkeypatch):
+    """Regression: a dropped connection (DNS failure) during a push ended the shard queue for good."""
+    import subprocess
+    import pytest
+    spec = importlib.util.spec_from_file_location("kag3", ROOT / "scripts" / "kaggle.py")
+    kag = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(kag)
+    msg = "HTTPSConnectionPool(host='api.kaggle.com', port=443): Max retries exceeded (NameResolutionError)"
+    monkeypatch.setattr(kag, "kaggle", lambda *a, **k: subprocess.CompletedProcess(a, 1, "", msg))
+    with pytest.raises(kag.Offline):
+        kag.start("x", "abc1234", "", source="print(1)", gpu=False)
+    monkeypatch.setattr(kag, "kaggle", lambda *a, **k: subprocess.CompletedProcess(a, 1, "", "403 Forbidden"))
+    with pytest.raises(SystemExit):
+        kag.start("x", "abc1234", "", source="print(1)", gpu=False)
