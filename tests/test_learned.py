@@ -90,3 +90,17 @@ def test_kaggle_notebook_is_valid_python_and_pins_versions():
     ast.parse(src)
     assert "PIXELPROOF_COMMIT" in src and "abc1234" in src
     assert all(p in src for p in kag.PINS) and kag.PINS[0].startswith("pillow==")
+
+
+def test_kaggle_push_refusal_is_an_error(monkeypatch):
+    """Regression: the Kaggle CLI exits 0 when it refuses a push ('Maximum batch CPU session count of 5 reached'),
+    and the driver reported the notebook as started."""
+    import subprocess
+    import pytest
+    spec = importlib.util.spec_from_file_location("kag2", ROOT / "scripts" / "kaggle.py")
+    kag = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(kag)
+    monkeypatch.setattr(kag, "kaggle", lambda *a, **k: subprocess.CompletedProcess(
+        a, 0, "Kernel push error: Maximum batch CPU session count of 5 reached.", ""))
+    with pytest.raises(kag.PushRefused):
+        kag.start("x", "abc1234", "", source="print(1)", gpu=False)

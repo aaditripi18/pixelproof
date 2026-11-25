@@ -123,22 +123,39 @@ def start(name: str, sha: str, train_args: str, init: str | None = None, source:
             "kernel_type": "script", "is_private": True, "enable_gpu": gpu, "enable_tpu": False,
             "enable_internet": True, "dataset_sources": [f"{USER}/{CODE}"] + ([f"{USER}/{WEIGHTS}"] if init else []), "competition_sources": [],
             "kernel_sources": []}), encoding="utf-8")
-        kaggle("kernels", "push", "-p", str(d))
+        r = kaggle("kernels", "push", "-p", str(d))
+    reply = (r.stdout + r.stderr).strip()
+    if "error" in reply.lower():  # the CLI exits 0 even when Kaggle refuses the push
+        raise PushRefused(reply.splitlines()[-1])
     print(f"started {USER}/{name} at code {sha}", flush=True)
+
+
+class PushRefused(RuntimeError):
+    """Kaggle refused a notebook push (e.g. 'Maximum batch CPU session count of 5 reached')."""
 
 
 def shard_name(exp: str, i: int, n: int) -> str:
     return f"pixelproof-{exp}-a1-{i}of{n}"
 
 
-def start_shards(exp: str, n: int, hours: float) -> None:
-    """Stage a1 of a map as n CPU notebooks (4 cores, no GPU quota), each stopping new cells after `hours`."""
+def start_shards(exp: str, n: int, hours: float, only: list[int] | None = None, wait: int = 600) -> None:
+    """Stage a1 of a map as n CPU notebooks (4 cores, no GPU quota), each stopping new cells after `hours`.
+
+    Kaggle runs at most 5 CPU sessions at once: a refused shard is retried every `wait` seconds until it starts.
+    """
     sha = push_code()
-    for i in range(n):
+    pending = list(only if only is not None else range(n))
+    while pending:
+        i = pending[0]
         args = ", ".join(repr(x) for x in [exp, "--stage", "a1", "--shard", f"{i}/{n}", "--workers", "4",
                                            "--deadline-hours", str(hours)])
         src = notebook(sha, args, module="experiments.run_map", out_flag="--out-dir", out="/kaggle/working/a1")
-        start(shard_name(exp, i, n), sha, "", source=src, gpu=False)
+        try:
+            start(shard_name(exp, i, n), sha, "", source=src, gpu=False)
+            pending.pop(0)
+        except PushRefused as err:
+            print(f"{time.strftime('%H:%M')} {shard_name(exp, i, n)} waits: {err}", flush=True)
+            time.sleep(wait)
 
 
 def pull_shards(exp: str, n: int) -> None:
@@ -210,6 +227,7 @@ def main(argv=None) -> None:
     sh.add_argument("exp")
     sh.add_argument("n", type=int)
     sh.add_argument("--hours", type=float, default=10.5)
+    sh.add_argument("--only", default=None, help="comma-separated shard numbers to start")
     ps = sub.add_parser("pull-shards")
     ps.add_argument("exp")
     ps.add_argument("n", type=int)
@@ -227,7 +245,7 @@ def main(argv=None) -> None:
     elif a.cmd == "push-weights":
         push_weights(a.paths)
     elif a.cmd == "shards":
-        start_shards(a.exp, a.n, a.hours)
+        start_shards(a.exp, a.n, a.hours, [int(x) for x in a.only.split(",")] if a.only else None)
     elif a.cmd == "pull-shards":
         pull_shards(a.exp, a.n)
     elif a.cmd == "status":
