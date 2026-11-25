@@ -16,9 +16,11 @@ from __future__ import annotations
 import argparse
 import json
 import multiprocessing as mp
+import subprocess
 import sys
 import time
 from dataclasses import asdict
+from pathlib import Path
 
 from experiments import ledger
 from experiments.cells import Cell, run_a0, run_a1, samples
@@ -32,8 +34,27 @@ BEAM = 32
 A1_DIR = ledger.ROOT / "results" / "a1"
 
 
+# every file the A0/A1 computation of a cell depends on: rows from commits that agree on all of them are equivalent
+ATTACK_PATHS = ("pixelproof/attacks/search.py", "pixelproof/attacks/prior.py", "pixelproof/render.py",
+                "pixelproof/ops.py", "pixelproof/strings.py", "pixelproof/metrics.py", "pixelproof/names",
+                "pixelproof/fonts", "experiments/cells.py", "experiments/grid.py")
+
+
+def same_attack_code(commits) -> bool:
+    """True if git shows no change in ATTACK_PATHS between the first commit and each other one."""
+    commits = sorted(commits)
+    for c in commits[1:]:
+        r = subprocess.run(["git", "diff", "--quiet", commits[0], c, "--", *ATTACK_PATHS], cwd=ledger.ROOT,
+                           capture_output=True)
+        if r.returncode != 0:  # 1: differs; 128: unknown commit
+            return False
+    return True
+
+
 def a1_job(args):
-    exp, cell = args
+    exp, cell, deadline = args
+    if deadline and time.time() > deadline:
+        return cell, None, None  # past the time budget: left for another session
     smp = samples(cell, "heldout", N[exp], SEED)
     fonts = R.DEV_FONTS if exp == "e2a" else None
     return cell, run_a0(cell, smp, SEED), run_a1(cell, smp, BEAM, SEED, fonts)
@@ -57,26 +78,52 @@ def _load(path) -> dict:
     return out
 
 
-def stage_a1(exp: str, workers: int) -> None:
+def stage_a1(exp: str, workers: int, shard: tuple[int, int] = (0, 1), out_dir=None,
+             deadline_hours: float | None = None) -> None:
+    """A0 and A1 on every cell not yet in the output file; with a shard i/n only cells i, i+n, ...; with a
+    deadline, cells not started by then are left for another session (a Kaggle notebook stops at 12 h)."""
     git = ledger.git_state()
     if git["dirty"]:
         sys.exit("commit first: stage a1 rows are stamped with the commit that computed them")
-    A1_DIR.mkdir(parents=True, exist_ok=True)
-    path = A1_DIR / f"{exp}.jsonl"
+    out = Path(out_dir) if out_dir else A1_DIR
+    out.mkdir(parents=True, exist_ok=True)
+    path = out / (f"{exp}.jsonl" if shard == (0, 1) else f"{exp}.shard{shard[0]}of{shard[1]}.jsonl")
     done = _load(path)
-    commits = {r["commit"] for r in done.values()}
-    if commits and commits != {git["commit"]}:
-        sys.exit(f"{path} holds rows from {sorted(commits)}; HEAD is {git['commit']}: A1 rows must come from one "
-                 f"commit (move the file aside to restart)")
-    cells = [c for c in CELLS[exp]() if c.key() not in done]
-    print(f"{exp} a1: {len(done)} cells done, {len(cells)} to run at {git['commit']}", flush=True)
+    commits = {r["commit"] for r in done.values()} | {git["commit"]}
+    if not same_attack_code(commits):
+        sys.exit(f"{path} holds rows from {sorted(commits - {git['commit']})}, and the attack code differs from HEAD "
+                 f"{git['commit']} (move the file aside to restart)")
+    cells = [c for c in CELLS[exp]()[shard[0]::shard[1]] if c.key() not in done]
+    deadline = time.time() + 3600 * deadline_hours if deadline_hours else None
+    print(f"{exp} a1 shard {shard[0]}/{shard[1]}: {len(done)} cells done, {len(cells)} to run at {git['commit']}",
+          flush=True)
     with mp.Pool(workers) as pool:
-        for cell, a0, a1 in pool.imap_unordered(a1_job, [(exp, c) for c in cells]):
+        for cell, a0, a1 in pool.imap_unordered(a1_job, [(exp, c, deadline) for c in cells]):
+            if a0 is None:
+                print(f"{cell.key():44s} left for another session (time budget)", flush=True)
+                continue
             row = {"key": cell.key(), "commit": git["commit"], "cell": asdict(cell), "a0": _brief(a0),
                    "a1": _brief(a1), "a1_top1": a1["top1"]}
             with open(path, "a", encoding="utf-8", newline="\n") as f:
                 f.write(json.dumps(row) + "\n")
             print(f'{row["key"]:44s} a0 {a0["char_acc"]:.2f} a1 {a1["char_acc"]:.2f} {a1["seconds"]:.0f}s', flush=True)
+
+
+def merge_shards(exp: str) -> None:
+    """Shard files (pulled from Kaggle) into results/a1/<exp>.jsonl; the rows' commits must agree on the attack
+    code (same_attack_code)."""
+    rows = _load(A1_DIR / f"{exp}.jsonl")
+    for p in sorted(A1_DIR.glob(f"{exp}.shard*.jsonl")):
+        rows.update(_load(p))
+    commits = {r["commit"] for r in rows.values()}
+    if not same_attack_code(commits):
+        sys.exit(f"rows from commits whose attack code differs: {sorted(commits)}")
+    order = [c.key() for c in CELLS[exp]()]
+    with open(A1_DIR / f"{exp}.jsonl", "w", encoding="utf-8", newline="\n") as f:
+        for k in order:
+            if k in rows:
+                f.write(json.dumps(rows[k]) + "\n")
+    print(f"{exp}: {len(rows)} of {len(order)} cells merged")
 
 
 def stage_final(exp: str, a2_mosaic: str, a2_blur: str, alpha: float) -> None:
@@ -119,9 +166,17 @@ def main(argv=None) -> None:
     ap.add_argument("--a2-blur")
     ap.add_argument("--alpha", type=float)
     ap.add_argument("--workers", type=int, default=15)
+    ap.add_argument("--shard", default="0/1", help="i/n: only cells i, i+n, ... (Kaggle CPU notebooks)")
+    ap.add_argument("--out-dir", default=None)
+    ap.add_argument("--deadline-hours", type=float, default=None)
+    ap.add_argument("--merge", action="store_true", help="merge results/a1/<exp>.shard*.jsonl into <exp>.jsonl")
     a = ap.parse_args(argv)
+    if a.merge:
+        merge_shards(a.exp)
+        return
     if a.stage == "a1":
-        stage_a1(a.exp, a.workers)
+        i, n = (int(v) for v in a.shard.split("/"))
+        stage_a1(a.exp, a.workers, (i, n), a.out_dir, a.deadline_hours)
     else:
         if not (a.a2_mosaic and a.a2_blur and a.alpha is not None):
             sys.exit("stage final needs --a2-mosaic, --a2-blur and --alpha")
