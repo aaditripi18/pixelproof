@@ -123,8 +123,12 @@ def start(name: str, sha: str, train_args: str, init: str | None = None, source:
             "kernel_type": "script", "is_private": True, "enable_gpu": gpu, "enable_tpu": False,
             "enable_internet": True, "dataset_sources": [f"{USER}/{CODE}"] + ([f"{USER}/{WEIGHTS}"] if init else []), "competition_sources": [],
             "kernel_sources": []}), encoding="utf-8")
-        r = kaggle("kernels", "push", "-p", str(d))
+        r = kaggle("kernels", "push", "-p", str(d), check=False)
     reply = (r.stdout + r.stderr).strip()
+    if r.returncode != 0:
+        if any(s in reply for s in NETWORK_ERRORS):
+            raise Offline(reply.splitlines()[-1] if reply else "no reply")
+        sys.exit(f"kaggle kernels push failed:\n{reply}")
     if "error" in reply.lower():  # the CLI exits 0 even when Kaggle refuses the push
         raise PushRefused(reply.splitlines()[-1])
     print(f"started {USER}/{name} at code {sha}", flush=True)
@@ -132,6 +136,14 @@ def start(name: str, sha: str, train_args: str, init: str | None = None, source:
 
 class PushRefused(RuntimeError):
     """Kaggle refused a notebook push (e.g. 'Maximum batch CPU session count of 5 reached')."""
+
+
+class Offline(PushRefused):
+    """The push never reached Kaggle (no network): the queue waits and retries, like a refusal."""
+
+
+NETWORK_ERRORS = ("NameResolutionError", "getaddrinfo failed", "Max retries exceeded", "ConnectionError",
+                  "Connection aborted", "timed out after")
 
 
 def shard_name(exp: str, i: int, n: int) -> str:
