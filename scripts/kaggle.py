@@ -176,16 +176,19 @@ def queue(jobs: list[tuple[str, list[str]]], wait: int = 600) -> None:
             time.sleep(wait)
 
 
-def rest_jobs(exp: str, per: int = 4, prefix: str = "rest") -> list[tuple[str, list[str]]]:
+def rest_jobs(exp: str, per: int = 4, prefix: str = "rest", skip: tuple[int, list[int]] | None = None
+              ) -> list[tuple[str, list[str]]]:
     """The cells of a map not yet in results/a1 (main file, shards, parts), `per` to a notebook: with one cell per
-    core and no deadline, each cell has a whole 12 h session. Slowest kinds first (blur, then hex)."""
+    core and no deadline, each cell has a whole 12 h session. Slowest kinds first (blur, then hex). `skip` = (n,
+    shards): leave out the cells of shards i/n still running."""
     sys.path.insert(0, str(ROOT))
     from experiments.run_map import A1_DIR, CELLS, _load
     done = {}
     for f in sorted(A1_DIR.glob(f"{exp}*.jsonl")):
         done.update(_load(f))
     every = CELLS[exp]()
-    missing = [i for i, c in enumerate(every) if c.key() not in done]
+    busy = {i for k in skip[1] for i in range(k, len(every), skip[0])} if skip else set()
+    missing = [i for i, c in enumerate(every) if c.key() not in done and i not in busy]
     missing.sort(key=lambda i: (every[i].op != "blur", every[i].kind != "hex", i))
     jobs = []
     for j in range(0, len(missing), per):
@@ -276,6 +279,7 @@ def main(argv=None) -> None:
     rs.add_argument("--per", type=int, default=4)
     rs.add_argument("--prefix", default="rest")
     rs.add_argument("--dry-run", action="store_true")
+    rs.add_argument("--skip-shards", default=None, help="N:i,j,...: leave out cells of shards i/N still running")
     for c in ("status", "pull"):
         sub.add_parser(c).add_argument("name")
     a = ap.parse_args(argv)
@@ -295,7 +299,11 @@ def main(argv=None) -> None:
         names = [shard_name(a.exp, i, a.n) for i in range(a.n)] + [f"pixelproof-{a.exp}-a1-rest{j}" for j in range(a.rest)]
         pull_shards(a.exp, names)
     elif a.cmd == "rest":
-        jobs = rest_jobs(a.exp, a.per, a.prefix)
+        skip = None
+        if a.skip_shards:
+            n, ks = a.skip_shards.split(":")
+            skip = (int(n), [int(k) for k in ks.split(",")])
+        jobs = rest_jobs(a.exp, a.per, a.prefix, skip)
         for name, argv in jobs:
             print(name, " ".join(argv))
         if not a.dry_run:
