@@ -66,3 +66,19 @@ def test_map_leftover_cells_rerun_as_parts(tmp_path, monkeypatch):
     run_map.merge_shards("e1")
     rows = [json.loads(s) for s in (tmp_path / "e1.jsonl").read_text(encoding="utf-8").splitlines()]
     assert [r["key"] for r in rows] == [c.key() for c in cells]
+
+
+def test_rest_jobs_skip_running_shards(tmp_path, monkeypatch):
+    import importlib.util
+    from pathlib import Path
+    from experiments import run_map
+    from experiments.cells import Cell
+    cells = [Cell("name", "mosaic", b, 16) for b in (4, 6, 8, 10, 12, 16)]
+    monkeypatch.setitem(run_map.CELLS, "e1", lambda: cells)
+    monkeypatch.setattr(run_map, "A1_DIR", tmp_path)
+    spec = importlib.util.spec_from_file_location("kag_skip", Path(__file__).resolve().parents[1] / "scripts" / "kaggle.py")
+    kag = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(kag)
+    jobs = kag.rest_jobs("e1", per=4, skip=(3, [1]))  # shard 1/3 holds cells 1 and 4
+    idx = [int(x) for _, a in jobs for x in a[a.index("--cells") + 1].split(",")]
+    assert sorted(idx) == [0, 2, 3, 5]
