@@ -176,11 +176,17 @@ def queue(jobs: list[tuple[str, list[str]]], wait: int = 600) -> None:
             time.sleep(wait)
 
 
-def rest_jobs(exp: str, per: int = 4, prefix: str = "rest", skip: tuple[int, list[int]] | None = None
-              ) -> list[tuple[str, list[str]]]:
+def slow(cell) -> bool:
+    """Cells that can outlast a 12 h Kaggle session on one core (E2a: hex at blur 8 took 11.9 h, blur 12 more)."""
+    return cell.op == "blur" and cell.param >= 6
+
+
+def rest_jobs(exp: str, per: int = 4, prefix: str = "rest", skip: tuple[int, list[int]] | None = None,
+              skip_cells: set[int] | None = None, pieces: int = 8) -> list[tuple[str, list[str]]]:
     """The cells of a map not yet in results/a1 (main file, shards, parts), `per` to a notebook: with one cell per
-    core and no deadline, each cell has a whole 12 h session. Slowest kinds first (blur, then hex). `skip` = (n,
-    shards): leave out the cells of shards i/n still running."""
+    core and no deadline, each cell has a whole 12 h session. Slowest kinds first (blur, then hex). A slow() cell
+    is split into `pieces` string pieces, `per` pieces to a notebook. `skip` = (n, shards): leave out the cells of
+    shards i/n still running; skip_cells: cells held by other running notebooks."""
     sys.path.insert(0, str(ROOT))
     from experiments.run_map import A1_DIR, CELLS, _load
     done = {}
@@ -188,14 +194,25 @@ def rest_jobs(exp: str, per: int = 4, prefix: str = "rest", skip: tuple[int, lis
         done.update(_load(f))
     every = CELLS[exp]()
     busy = {i for k in skip[1] for i in range(k, len(every), skip[0])} if skip else set()
+    busy |= skip_cells or set()
     missing = [i for i, c in enumerate(every) if c.key() not in done and i not in busy]
     missing.sort(key=lambda i: (every[i].op != "blur", every[i].kind != "hex", i))
-    jobs = []
-    for j in range(0, len(missing), per):
-        tag = f"{prefix}{j // per}"
-        idx = ",".join(str(i) for i in missing[j:j + per])
-        jobs.append((f"pixelproof-{exp}-a1-{tag}", [exp, "--stage", "a1", "--cells", idx, "--tag", tag,
-                                                    "--workers", str(per)]))
+    jobs, whole, n = [], [], 0
+    for i in missing:
+        if not slow(every[i]):
+            whole.append(i)
+            continue
+        todo = [k for k in range(pieces) if f"{every[i].key()}#{k}/{pieces}" not in done]
+        for j in range(0, len(todo), per):
+            ids = ",".join(str(k) for k in todo[j:j + per])
+            jobs.append((f"pixelproof-{exp}-a1-{prefix}{n}", [exp, "--stage", "a1", "--cells", str(i), "--pieces",
+                         str(pieces), "--piece-ids", ids, "--tag", f"{prefix}{n}", "--workers", str(per)]))
+            n += 1
+    for j in range(0, len(whole), per):
+        idx = ",".join(str(i) for i in whole[j:j + per])
+        jobs.append((f"pixelproof-{exp}-a1-{prefix}{n}", [exp, "--stage", "a1", "--cells", idx, "--tag",
+                                                          f"{prefix}{n}", "--workers", str(per)]))
+        n += 1
     return jobs
 
 
@@ -280,6 +297,8 @@ def main(argv=None) -> None:
     rs.add_argument("--prefix", default="rest")
     rs.add_argument("--dry-run", action="store_true")
     rs.add_argument("--skip-shards", default=None, help="N:i,j,...: leave out cells of shards i/N still running")
+    rs.add_argument("--skip-cells", default=None, help="comma-separated cells held by other running notebooks")
+    rs.add_argument("--pieces", type=int, default=8)
     for c in ("status", "pull"):
         sub.add_parser(c).add_argument("name")
     a = ap.parse_args(argv)
@@ -303,7 +322,8 @@ def main(argv=None) -> None:
         if a.skip_shards:
             n, ks = a.skip_shards.split(":")
             skip = (int(n), [int(k) for k in ks.split(",")])
-        jobs = rest_jobs(a.exp, a.per, a.prefix, skip)
+        sc = {int(x) for x in a.skip_cells.split(",")} if a.skip_cells else None
+        jobs = rest_jobs(a.exp, a.per, a.prefix, skip, sc, a.pieces)
         for name, argv in jobs:
             print(name, " ".join(argv))
         if not a.dry_run:

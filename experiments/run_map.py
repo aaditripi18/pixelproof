@@ -51,13 +51,23 @@ def same_attack_code(commits) -> bool:
     return True
 
 
+def piece_range(k: int, pieces: int, n: int) -> tuple[int, int]:
+    return k * n // pieces, (k + 1) * n // pieces
+
+
 def a1_job(args):
-    exp, cell, deadline = args
+    # n travels with the job: worker processes (spawned on Windows) do not see the parent's N
+    exp, cell, deadline, piece, n = args
     if deadline and time.time() > deadline:
-        return cell, None, None  # past the time budget: left for another session
-    smp = samples(cell, "heldout", N[exp], SEED)
+        return cell, None, None, piece  # past the time budget: left for another session
+    smp = samples(cell, "heldout", n, SEED)
     fonts = R.DEV_FONTS if exp == "e2a" else None
-    return cell, run_a0(cell, smp, SEED), run_a1(cell, smp, BEAM, SEED, fonts)
+    if piece is None:
+        return cell, run_a0(cell, smp, SEED), run_a1(cell, smp, BEAM, SEED, fonts), None
+    # strings a..b only: run_a1 seeds string i with seed + i, so seed + a gives every string the seed it has in
+    # a whole-cell run, and the samples are drawn per string ([SEED, i]): the piece's answers are the same
+    a, b = piece_range(*piece, n)
+    return cell, {}, run_a1(cell, smp[a:b], BEAM, SEED + a, fonts), piece
 
 
 def _brief(s: dict) -> dict:
@@ -79,7 +89,10 @@ def _load(path) -> dict:
 
 
 def stage_a1(exp: str, workers: int, shard: tuple[int, int] = (0, 1), out_dir=None,
-             deadline_hours: float | None = None, cells_idx: list[int] | None = None, tag: str | None = None) -> None:
+             deadline_hours: float | None = None, cells_idx: list[int] | None = None, tag: str | None = None,
+             pieces: int | None = None, piece_ids: list[int] | None = None) -> None:
+    """With pieces P and piece_ids, each chosen cell's strings are split into P equal pieces and only those pieces
+    run, one row each (key '<cell>#k/P'); merge_shards joins a cell's P pieces into its row."""
     """A0 and A1 on every cell not yet in the output file; with a shard i/n only cells i, i+n, ...; with a
     deadline, cells not started by then are left for another session (a Kaggle notebook stops at 12 h)."""
     git = ledger.git_state()
@@ -98,20 +111,29 @@ def stage_a1(exp: str, workers: int, shard: tuple[int, int] = (0, 1), out_dir=No
                  f"{git['commit']} (move the file aside to restart)")
     every = CELLS[exp]()
     chosen = [every[i] for i in cells_idx] if cells_idx is not None else every[shard[0]::shard[1]]
-    cells = [c for c in chosen if c.key() not in done]
+    if pieces:
+        units = [(c, (k, pieces)) for c in chosen for k in piece_ids if f"{c.key()}#{k}/{pieces}" not in done]
+    else:
+        units = [(c, None) for c in chosen if c.key() not in done]
+    cells = units
     deadline = time.time() + 3600 * deadline_hours if deadline_hours else None
     print(f"{exp} a1 shard {shard[0]}/{shard[1]}: {len(done)} cells done, {len(cells)} to run at {git['commit']}",
           flush=True)
     with mp.Pool(workers) as pool:
-        for cell, a0, a1 in pool.imap_unordered(a1_job, [(exp, c, deadline) for c in cells]):
+        for cell, a0, a1, piece in pool.imap_unordered(a1_job, [(exp, c, deadline, pc, N[exp]) for c, pc in cells]):
             if a0 is None:
                 print(f"{cell.key():44s} left for another session (time budget)", flush=True)
                 continue
-            row = {"key": cell.key(), "commit": git["commit"], "cell": asdict(cell), "a0": _brief(a0),
-                   "a1": _brief(a1), "a1_top1": a1["top1"]}
+            if piece is None:
+                row = {"key": cell.key(), "commit": git["commit"], "cell": asdict(cell), "a0": _brief(a0),
+                       "a1": _brief(a1), "a1_top1": a1["top1"]}
+            else:
+                row = {"key": f"{cell.key()}#{piece[0]}/{piece[1]}", "commit": git["commit"], "cell": asdict(cell),
+                       "piece": list(piece), "a1": _brief(a1), "a1_top1": a1["top1"]}
             with open(path, "a", encoding="utf-8", newline="\n") as f:
                 f.write(json.dumps(row) + "\n")
-            print(f'{row["key"]:44s} a0 {a0["char_acc"]:.2f} a1 {a1["char_acc"]:.2f} {a1["seconds"]:.0f}s', flush=True)
+            print(f'{row["key"]:44s} a0 {a0.get("char_acc", float("nan")):.2f} a1 {a1["char_acc"]:.2f} '
+                  f'{a1["seconds"]:.0f}s', flush=True)
 
 
 def merge_shards(exp: str) -> None:
@@ -123,12 +145,45 @@ def merge_shards(exp: str) -> None:
     commits = {r["commit"] for r in rows.values()}
     if not same_attack_code(commits):
         sys.exit(f"rows from commits whose attack code differs: {sorted(commits)}")
+    for key, row in join_pieces(exp, rows).items():
+        rows.setdefault(key, row)  # a whole-cell row, if one exists, is kept
     order = [c.key() for c in CELLS[exp]()]
     with open(A1_DIR / f"{exp}.jsonl", "w", encoding="utf-8", newline="\n") as f:
         for k in order:
             if k in rows:
                 f.write(json.dumps(rows[k]) + "\n")
     print(f"{exp}: {len(rows)} of {len(order)} cells merged")
+
+
+def join_pieces(exp: str, rows: dict) -> dict:
+    """Cells all of whose P pieces are present, as whole-cell rows: per-string results concatenated in string
+    order, counts summed, char_acc the mean of the joined per-string list (as M.score computes it), A0 on all
+    strings."""
+    groups: dict[str, dict[int, dict]] = {}
+    for key, r in rows.items():
+        if "piece" in r:
+            groups.setdefault(key.split("#")[0], {})[r["piece"][0]] = r
+    out = {}
+    import numpy as np
+    for key, parts in groups.items():
+        p = next(iter(parts.values()))["piece"][1]
+        if sorted(parts) != list(range(p)):
+            continue
+        ordered = [parts[k]["a1"] for k in range(p)]
+        per = [x for a in ordered for x in a["per_string"]]
+        a1 = {"n": sum(a["n"] for a in ordered), "char_acc": float(np.array(per).mean()),
+              "exact1": sum(a["exact1"] for a in ordered), "exact5": sum(a["exact5"] for a in ordered),
+              "per_string": per, "fallbacks": sum(a.get("fallbacks", 0) for a in ordered),
+              "seconds": round(sum(a.get("seconds", 0) for a in ordered), 1)}
+        first = parts[0]
+        cell = Cell(**first["cell"])
+        if a1["n"] != N[exp]:
+            sys.exit(f"{key}: pieces hold {a1['n']} strings, not {N[exp]}")
+        a0 = run_a0(cell, samples(cell, "heldout", N[exp], SEED), SEED)
+        out[key] = {"key": key, "commit": first["commit"], "cell": first["cell"], "a0": _brief(a0), "a1": a1,
+                    "a1_top1": [t for k in range(p) for t in parts[k]["a1_top1"]],
+                    "pieces": {"n": p, "commits": sorted({parts[k]["commit"] for k in range(p)})}}
+    return out
 
 
 def stage_final(exp: str, a2_mosaic: str, a2_blur: str, alpha: float) -> None:
@@ -177,6 +232,8 @@ def main(argv=None) -> None:
     ap.add_argument("--merge", action="store_true", help="merge results/a1/<exp>.*.jsonl into <exp>.jsonl")
     ap.add_argument("--cells", default=None, help="comma-separated cell indices (overrides --shard)")
     ap.add_argument("--tag", default=None, help="output part name: results/a1/<exp>.<tag>.jsonl")
+    ap.add_argument("--pieces", type=int, default=None, help="split each chosen cell's strings into P pieces")
+    ap.add_argument("--piece-ids", default=None, help="comma-separated pieces to run (with --pieces)")
     a = ap.parse_args(argv)
     if a.merge:
         merge_shards(a.exp)
@@ -184,7 +241,8 @@ def main(argv=None) -> None:
     if a.stage == "a1":
         i, n = (int(v) for v in a.shard.split("/"))
         idx = [int(x) for x in a.cells.split(",")] if a.cells else None
-        stage_a1(a.exp, a.workers, (i, n), a.out_dir, a.deadline_hours, idx, a.tag)
+        pids = [int(x) for x in a.piece_ids.split(",")] if a.piece_ids else (list(range(a.pieces)) if a.pieces else None)
+        stage_a1(a.exp, a.workers, (i, n), a.out_dir, a.deadline_hours, idx, a.tag, a.pieces, pids)
     else:
         if not (a.a2_mosaic and a.a2_blur and a.alpha is not None):
             sys.exit("stage final needs --a2-mosaic, --a2-blur and --alpha")
