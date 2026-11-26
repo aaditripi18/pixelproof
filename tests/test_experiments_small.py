@@ -82,3 +82,50 @@ def test_rest_jobs_skip_running_shards(tmp_path, monkeypatch):
     jobs = kag.rest_jobs("e1", per=4, skip=(3, [1]))  # shard 1/3 holds cells 1 and 4
     idx = [int(x) for _, a in jobs for x in a[a.index("--cells") + 1].split(",")]
     assert sorted(idx) == [0, 2, 3, 5]
+
+
+def _strip_time(r):
+    a1 = {k: v for k, v in r["a1"].items() if k != "seconds"}
+    return {"key": r["key"], "a0": r["a0"], "a1": a1, "a1_top1": r["a1_top1"]}
+
+
+def test_string_pieces_join_to_the_whole_cell_row(tmp_path, monkeypatch):
+    """A slow cell split into string pieces (Kaggle's 12 h limit) and joined gives exactly the row a whole-cell
+    run gives: same per-string accuracies, counts, top-1 answers and A0, for a known font (E1) and the font
+    search (E2a)."""
+    from experiments import run_map
+    from experiments.cells import Cell
+    monkeypatch.setattr(run_map.ledger, "git_state", lambda: {"commit": "abc1234", "dirty": False})
+    for exp, cell in (("e1", Cell("digits", "mosaic", 8, 16)), ("e2a", Cell("hex", "mosaic", 6, 16, "inter"))):
+        monkeypatch.setitem(run_map.CELLS, exp, lambda c=cell: [c])
+        monkeypatch.setitem(run_map.N, exp, 5)
+        whole, parts = tmp_path / exp / "whole", tmp_path / exp / "parts"
+        monkeypatch.setattr(run_map, "A1_DIR", whole)
+        run_map.stage_a1(exp, 2, out_dir=whole)
+        monkeypatch.setattr(run_map, "A1_DIR", parts)
+        run_map.stage_a1(exp, 2, out_dir=parts, cells_idx=[0], tag="p0", pieces=3, piece_ids=[0, 2])
+        run_map.stage_a1(exp, 2, out_dir=parts, cells_idx=[0], tag="p1", pieces=3, piece_ids=[1])
+        run_map.merge_shards(exp)
+        a = json.loads((whole / f"{exp}.jsonl").read_text(encoding="utf-8"))
+        b = json.loads((parts / f"{exp}.jsonl").read_text(encoding="utf-8"))
+        assert _strip_time(a) == _strip_time(b) and b["pieces"]["n"] == 3
+
+
+def test_rest_jobs_split_slow_cells_into_pieces(tmp_path, monkeypatch):
+    import importlib.util
+    from pathlib import Path
+    from experiments import run_map
+    from experiments.cells import Cell
+    cells = [Cell("hex", "blur", 12, 16), Cell("hex", "mosaic", 8, 16), Cell("hex", "blur", 2, 16)]
+    monkeypatch.setitem(run_map.CELLS, "e1", lambda: cells)
+    monkeypatch.setattr(run_map, "A1_DIR", tmp_path)
+    (tmp_path / "e1.x.jsonl").write_text(json.dumps({"key": cells[0].key() + "#1/8", "commit": "c"}) + "\n",
+                                         encoding="utf-8")
+    spec = importlib.util.spec_from_file_location("kag_pc", Path(__file__).resolve().parents[1] / "scripts" / "kaggle.py")
+    kag = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(kag)
+    jobs = kag.rest_jobs("e1", per=4, pieces=8)
+    arg = lambda a, f: a[a.index(f) + 1]
+    assert [arg(a, "--piece-ids") for _, a in jobs[:2]] == ["0,2,3,4", "5,6,7"]  # piece 1 already done
+    assert arg(jobs[2][1], "--cells") == "2,1" and "--pieces" not in jobs[2][1]
+    assert kag.rest_jobs("e1", skip_cells={0, 1, 2}) == []
