@@ -152,7 +152,7 @@ def merge_shards(exp: str) -> None:
         for k in order:
             if k in rows:
                 f.write(json.dumps(rows[k]) + "\n")
-    print(f"{exp}: {len(rows)} of {len(order)} cells merged")
+    print(f"{exp}: {sum(k in rows for k in order)} of {len(order)} cells merged", flush=True)
 
 
 def join_pieces(exp: str, rows: dict) -> dict:
