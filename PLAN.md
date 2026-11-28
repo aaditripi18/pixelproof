@@ -449,3 +449,38 @@ by its training run; the beam-search weight alpha stays at the value `tune_a2`
 chose on `dev` (0) unless `tune_a2` is rerun on `dev` for the new checkpoint, in
 which case its choice is used. No held-out string is scored by A2 before this
 choice is made, and the final stages run once.
+
+## Amendment 2026-11-29: E7 and H13, the default settings of real tools (before any E1, E2a or E2b verdict)
+
+Prior work shows that pixelation and blur can be reversed; open bug reports on
+tools say their defaults are unsafe (GNOME Obfuscate issue 45, "Default
+obfuscation settings are not secure"; Greenshot FEATURE-1264). Nobody has placed
+the defaults of real tools on a measured safety map. E7 does, with no new data
+and no GPU: it reads each tool's default from its source code at a pinned commit
+and looks the setting up in the E1 map (E2b for JPEG is not used: the tools
+export PNG).
+
+- **E7 tools and defaults** (`experiments/e7_tools.py` holds each value with its
+  file, line and commit, read 2026-11-29):
+  - GIMP 3 / GEGL Pixelize: block mean on a regular grid, 16 px. Mapped: mosaic 16.
+  - GIMP 3 / GEGL Gaussian Blur: sigma 1.5. Mapped: blur 1.5.
+  - ksnip / kImageAnnotator Pixelate: area-average downscale to width x 0.5 /
+    factor, factor 10, so blocks of about 20 px. Mapped: mosaic 20.
+  - Shutter Pixelize: GdkPixbuf "tiles" downscale x 0.1 (block mean), 10 px.
+    Mapped: mosaic 10.
+  - ShareX (new editor) Blur: Skia Gaussian, sigma 30. Mapped: blur above the
+    grid (rule below).
+  - Not on the map, reported with the reason: ShareX Pixelate (bilinear
+    downscale without mipmaps by 20 samples a few pixels per block, not their
+    mean); Greenshot Pixelize (block edges jittered at random by up to a third
+    of the 5 px size); Greenshot Blur (box blur run twice, radius 6, plus noise);
+    ksnip Blur (exponential blur, not Gaussian); Flameshot Pixelate (fills the
+    box from the selection's fringe only, so nothing inside is used: safe by
+    construction, reported as such and not tested).
+- **Lookup rule.** A mapped default takes the E1 verdict of its operator at the
+  largest grid value not above it (a weaker setting, so never optimistic); a
+  default above the grid takes the largest grid value's verdict. Verdicts are
+  given for every type and text size; the summary row is digits at 16 px.
+- **H13. A widely used tool's default leaks.** At least one mapped default is
+  "leaky" for digits at 16 px in E1. Supported if so; not supported if every
+  mapped default is "partial" or "safe" there.
