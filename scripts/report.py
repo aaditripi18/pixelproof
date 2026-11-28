@@ -2,7 +2,8 @@
 
 Never edit RESULTS.md or data.json by hand: rerun this script. Running it twice gives byte-identical
 output (tested), so a regenerated tree has no diff. Every hypothesis verdict is computed here, by the
-decision rule PLAN.md fixed before the run (H1-H12, and H11b from the amendment of 2026-11-23).
+decision rule PLAN.md fixed before the run (H1-H12, H11b and H9b from the amendments of 2026-11-23 and
+2026-11-24, H13 from the amendment of 2026-11-29).
 """
 
 from __future__ import annotations
@@ -24,7 +25,7 @@ from pixelproof import metrics as M  # noqa: E402
 LEDGER = ROOT / "results" / "ledger.jsonl"
 OUT = ROOT / "docs" / "RESULTS.md"
 SITE_DATA = ROOT / "site" / "data.json"
-IDS = ["H1", "H2", "H3", "H4", "H5", "H6", "H7", "H8", "H9", "H9b", "H10", "H11", "H11b", "H12"]
+IDS = ["H1", "H2", "H3", "H4", "H5", "H6", "H7", "H8", "H9", "H9b", "H10", "H11", "H11b", "H12", "H13"]
 NOT_RUN = "its experiment has no ledger line yet"
 
 
@@ -269,8 +270,20 @@ def h12(runs):
                          f"pairs (rule: at most 1 of 4)")
 
 
+def h13(runs):
+    e7 = runs.get("e7_tools")
+    if not e7:
+        return None, NOT_RUN
+    mapped = [t for t in e7["results"]["tools"] if t["op"]]
+    leaky = [t for t in mapped if t["summary"] == "leaky"]
+    row = e7["results"]["summary_row"].replace("|", " at ") + " px"
+    return bool(leaky), ("; ".join(f"{t['tool']} {t['feature']} ({t['op']} {t['value']:g}, looked up at {t['grid_value']:g}): "
+                                   f"{t['summary']}" for t in mapped) +
+                         f" ({row}; rule: supported if at least one mapped default is leaky)")
+
+
 RULES = {"H1": h1, "H2": h2, "H3": h3, "H4": h4, "H5": h5, "H6": h6, "H7": h7, "H8": h8, "H9": h9, "H9b": h9b, "H10": h10,
-         "H11": h11, "H11b": h11b, "H12": h12}
+         "H11": h11, "H11b": h11b, "H12": h12, "H13": h13}
 
 
 def hypotheses(runs: dict) -> list[dict]:
@@ -310,6 +323,15 @@ def results_md(runs: dict) -> str:
         L += map_table(e1, "mosaic")
         L += ["", "### Gaussian blur (sigma, px)", ""]
         L += map_table(e1, "blur")
+    e7 = runs.get("e7_tools")
+    if e7:
+        L += ["", "## E7: default settings of real tools on the map", "",
+              f"Each default read from the tool's source at a pinned commit; looked up in E1 {src(e7)}. Verdict for "
+              f"{e7['results']['summary_row'].replace('|', ' at ')} px; the ledger line holds every type and size.", "",
+              "| Tool | Feature | Default | On the map | Verdict | Source |", "|---|---|---|---|---|---|"]
+        for t in e7["results"]["tools"]:
+            on = f"{t['op']} {t['grid_value']:g}" if t["op"] else "no: " + t["reason"]
+            L.append(f"| {t['tool']} | {t['feature']} | {t['how']} | {on} | {t.get('summary', '-')} | {t['source']} |")
     L += ["", "## Runs", ""]
     if runs:
         L += ["| Experiment | Commit | Time (UTC) |", "|---|---|---|"]
@@ -327,6 +349,10 @@ def site_data(runs: dict) -> dict:
         data["map"] = [{"op": c["cell"]["op"], "param": c["cell"]["param"], "size": c["cell"]["size"],
                         "kind": c["cell"]["kind"], "verdict": c["verdict"], "a0": round(c["a0"]["char_acc"], 4),
                         "a1": round(c["a1"]["char_acc"], 4), "a2": round(c["a2"]["char_acc"], 4)} for c in cells(e1)]
+    e7 = runs.get("e7_tools")
+    if e7:
+        data["tools"] = [{k: t.get(k) for k in ("tool", "feature", "op", "value", "how", "source", "reason", "grid_value",
+                                                  "summary")} for t in e7["results"]["tools"]]
     return data
 
 
