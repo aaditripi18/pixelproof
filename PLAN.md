@@ -428,3 +428,24 @@ when growth had to tolerate compression noise (tol > 0), the grown box gets
   shuffled secrets comes from the guess (a fixed answer can score differently from
   A0's random draw under edit-distance accuracy), not from the image. H10's verdict
   is not changed by this.
+
+## Deviation 2026-11-28: continued A2 training (before any E1, E2a or E2b final stage)
+
+A2's training length is tuned on `dev` (Attacks); the total stays within the
+20 GPU-hour budget. Two continuations, from the saved weights with a fresh
+warmup and cosine schedule at learning rate 5e-4, on `train` crops as before:
+
+- **Blur (already run, recorded now).** `a2-blur.pt` (240 min, dev greedy
+  character accuracy 0.8151) continued for 200 min to `a2-blur-continued.pt`
+  (dev 0.8528). E4 and E4b used `a2-blur-continued.pt` for blur boxes.
+- **Mosaic (before it runs).** `a2-mosaic.pt` (240 min, dev 0.6154, still rising
+  by about 0.004 an hour when its schedule ended) continued for 450 min. A2 then
+  totals about 18.8 GPU-hours of training. E4 and E4b used `a2-mosaic.pt`; their
+  results stay as recorded.
+
+Selection rule, fixed now: for each operator the final stages of E1, E2a and E2b
+use the checkpoint with the higher best dev greedy character accuracy, as logged
+by its training run; the beam-search weight alpha stays at the value `tune_a2`
+chose on `dev` (0) unless `tune_a2` is rerun on `dev` for the new checkpoint, in
+which case its choice is used. No held-out string is scored by A2 before this
+choice is made, and the final stages run once.
