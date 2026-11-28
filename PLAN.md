@@ -437,11 +437,11 @@ warmup and cosine schedule at learning rate 5e-4, on `train` crops as before:
 
 - **Blur (already run, recorded now).** `a2-blur.pt` (240 min, dev greedy
   character accuracy 0.8151) continued for 200 min to `a2-blur-continued.pt`
-  (dev 0.8528). E4 and E4b used `a2-blur-continued.pt` for blur boxes.
+  (dev 0.8528). Only `tune_a2` (on `dev`) has used it so far.
 - **Mosaic (before it runs).** `a2-mosaic.pt` (240 min, dev 0.6154, still rising
   by about 0.004 an hour when its schedule ended) continued for 450 min. A2 then
-  totals about 18.8 GPU-hours of training. E4 and E4b used `a2-mosaic.pt`; their
-  results stay as recorded.
+  totals about 18.8 GPU-hours of training. E0, E0d, E4 and E4b used
+  `a2-mosaic.pt` (the ledger records its hash); their results stay as recorded.
 
 Selection rule, fixed now: for each operator the final stages of E1, E2a and E2b
 use the checkpoint with the higher best dev greedy character accuracy, as logged
