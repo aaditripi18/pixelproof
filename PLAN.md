@@ -503,9 +503,11 @@ not from the shape of the guesses. E1's verdicts stand as recorded.
 - **Extended thresholds.** b* and sigma* are then read on the union of the E1 and
   E1b grids: the smallest value with it and every larger value safe; "> 64"
   (">32") if none.
-- **H3b.** H3's rule on the extended grid: for each type, b* lies inside the
-  extended grid at three or more of the four sizes. Supported if this holds for
-  at least three of the four types.
+- **H3b.** H3's rule, unchanged, on the extended grid: a type is judgeable when
+  its b* lies inside the extended grid at three or more of the four sizes; for
+  each judgeable type, b*/x-height across those sizes stays within a factor 1.5;
+  supported if at least three types are within the factor, not judged if fewer
+  than three types are judgeable.
 - **H4b.** H4's rule on the extended grid.
 - **E7** looks defaults up on the union of the E1 and E1b grids (the same
   rule: the largest grid value not above the default). E7 runs after E1b.
