@@ -484,3 +484,33 @@ export PNG).
 - **H13. A widely used tool's default leaks.** At least one mapped default is
   "leaky" for digits at 16 px in E1. Supported if so; not supported if every
   mapped default is "partial" or "safe" there.
+
+## Amendment 2026-11-29 (2): E1b, the grid extended until safety appears (after E1, before any E1b cell)
+
+E1 (recorded at `761beb9`) found every mosaic cell leaky or partial up to 24 px
+blocks and every blur cell leaky or partial up to sigma 12 except hex at sigma 12
+(12 and 16 px). So the threshold b* lies beyond the grid in almost every row, and
+H3 could not be judged. A descriptive check on the recorded rows (each cell's A1
+answers scored against the same type's secrets in a shuffled order) gives chance
+accuracy (equal to A0's) in every cell checked, so the lift comes from the image,
+not from the shape of the guesses. E1's verdicts stand as recorded.
+
+- **E1b.** E1's design (Liberation Sans, png, both attacks, the same models,
+  alpha and beam widths) at mosaic blocks {32, 40, 48, 64} and blur sigma
+  {16, 24, 32}, every type and size: 112 cells, on the first 100 of E1's held-out
+  strings with the same layouts (seed and index as in E1). Cell verdicts by the
+  same rule.
+- **Extended thresholds.** b* and sigma* are then read on the union of the E1 and
+  E1b grids: the smallest value with it and every larger value safe; "> 64"
+  (">32") if none.
+- **H3b.** H3's rule on the extended grid: for each type, b* lies inside the
+  extended grid at three or more of the four sizes. Supported if this holds for
+  at least three of the four types.
+- **H4b.** H4's rule on the extended grid.
+- **E7** looks defaults up on the union of the E1 and E1b grids (the same
+  rule: the largest grid value not above the default). E7 runs after E1b.
+- **A2 out of range, measured.** A2 was trained on blocks up to 24 and sigma up
+  to 12, so in E1b it is outside its training range and a "safe" there rests
+  mostly on A1. E1b reports each attack's verdict separately, and E5's
+  specialists (fine-tuned at the thresholds, when GPU time is next available)
+  test exactly the extended b* and sigma*.
