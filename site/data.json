@@ -1,9 +1,9 @@
 {
  "hypotheses": [
   {
-   "evidence": "its experiment has no ledger line yet",
+   "evidence": "56 of 56 mosaic cells with block <= x-height are leaky (100.0%; rule >= 75%)",
    "id": "H1",
-   "verdict": "not judged"
+   "verdict": "supported"
   },
   {
    "evidence": "its experiment has no ledger line yet",
@@ -11,19 +11,19 @@
    "verdict": "not judged"
   },
   {
-   "evidence": "its experiment has no ledger line yet",
+   "evidence": "digits: b* inside the grid at 0 sizes (needs 3); hex: b* inside the grid at 0 sizes (needs 3); email: b* inside the grid at 0 sizes (needs 3); name: b* inside the grid at 0 sizes (needs 3) -- only 0 types have 3 sizes with b* in the grid (rule needs 3)",
    "id": "H3",
    "verdict": "not judged"
   },
   {
-   "evidence": "its experiment has no ledger line yet",
+   "evidence": "b*(digits) vs b*(hex): 12px > 24 vs > 24, 16px > 24 vs > 24, 20px > 24 vs > 24, 28px > 24 vs > 24; digits larger at 0 of 4 sizes (rule: >= 3, ties against)",
    "id": "H4",
-   "verdict": "not judged"
+   "verdict": "not supported"
   },
   {
-   "evidence": "its experiment has no ledger line yet",
+   "evidence": "blur at matched variance >= mosaic (best attack) in 121 of 128 pairs (94.5%; rule >= 75%)",
    "id": "H5",
-   "verdict": "not judged"
+   "verdict": "supported"
   },
   {
    "evidence": "its experiment has no ledger line yet",
@@ -76,13 +76,2575 @@
    "verdict": "not judged"
   }
  ],
+ "map": [
+  {
+   "a0": 0.2534,
+   "a1": 1.0,
+   "a2": 0.9355,
+   "kind": "digits",
+   "op": "mosaic",
+   "param": 4,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 1.0,
+   "a2": 0.6886,
+   "kind": "hex",
+   "op": "mosaic",
+   "param": 4,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 1.0,
+   "a2": 0.9393,
+   "kind": "email",
+   "op": "mosaic",
+   "param": 4,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 1.0,
+   "a2": 0.9564,
+   "kind": "name",
+   "op": "mosaic",
+   "param": 4,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 1.0,
+   "a2": 0.9945,
+   "kind": "digits",
+   "op": "mosaic",
+   "param": 4,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 1.0,
+   "a2": 0.9514,
+   "kind": "hex",
+   "op": "mosaic",
+   "param": 4,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 1.0,
+   "a2": 0.9891,
+   "kind": "email",
+   "op": "mosaic",
+   "param": 4,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 1.0,
+   "a2": 0.9964,
+   "kind": "name",
+   "op": "mosaic",
+   "param": 4,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 1.0,
+   "a2": 0.9992,
+   "kind": "digits",
+   "op": "mosaic",
+   "param": 4,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 1.0,
+   "a2": 0.9928,
+   "kind": "hex",
+   "op": "mosaic",
+   "param": 4,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 1.0,
+   "a2": 0.9982,
+   "kind": "email",
+   "op": "mosaic",
+   "param": 4,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 1.0,
+   "a2": 1.0,
+   "kind": "name",
+   "op": "mosaic",
+   "param": 4,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 1.0,
+   "a2": 1.0,
+   "kind": "digits",
+   "op": "mosaic",
+   "param": 4,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 1.0,
+   "a2": 1.0,
+   "kind": "hex",
+   "op": "mosaic",
+   "param": 4,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 1.0,
+   "a2": 1.0,
+   "kind": "email",
+   "op": "mosaic",
+   "param": 4,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 1.0,
+   "a2": 1.0,
+   "kind": "name",
+   "op": "mosaic",
+   "param": 4,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 1.0,
+   "a2": 0.6368,
+   "kind": "digits",
+   "op": "mosaic",
+   "param": 6,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 1.0,
+   "a2": 0.1984,
+   "kind": "hex",
+   "op": "mosaic",
+   "param": 6,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 0.9996,
+   "a2": 0.7849,
+   "kind": "email",
+   "op": "mosaic",
+   "param": 6,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 1.0,
+   "a2": 0.7377,
+   "kind": "name",
+   "op": "mosaic",
+   "param": 6,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 1.0,
+   "a2": 0.8995,
+   "kind": "digits",
+   "op": "mosaic",
+   "param": 6,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 1.0,
+   "a2": 0.6169,
+   "kind": "hex",
+   "op": "mosaic",
+   "param": 6,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 1.0,
+   "a2": 0.9113,
+   "kind": "email",
+   "op": "mosaic",
+   "param": 6,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 1.0,
+   "a2": 0.9314,
+   "kind": "name",
+   "op": "mosaic",
+   "param": 6,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 1.0,
+   "a2": 0.9795,
+   "kind": "digits",
+   "op": "mosaic",
+   "param": 6,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 1.0,
+   "a2": 0.9437,
+   "kind": "hex",
+   "op": "mosaic",
+   "param": 6,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 1.0,
+   "a2": 0.9847,
+   "kind": "email",
+   "op": "mosaic",
+   "param": 6,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 1.0,
+   "a2": 0.9926,
+   "kind": "name",
+   "op": "mosaic",
+   "param": 6,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 1.0,
+   "a2": 0.9987,
+   "kind": "digits",
+   "op": "mosaic",
+   "param": 6,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 1.0,
+   "a2": 0.9972,
+   "kind": "hex",
+   "op": "mosaic",
+   "param": 6,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 1.0,
+   "a2": 0.9989,
+   "kind": "email",
+   "op": "mosaic",
+   "param": 6,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 1.0,
+   "a2": 0.9996,
+   "kind": "name",
+   "op": "mosaic",
+   "param": 6,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 1.0,
+   "a2": 0.5,
+   "kind": "digits",
+   "op": "mosaic",
+   "param": 8,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 0.9917,
+   "a2": 0.1452,
+   "kind": "hex",
+   "op": "mosaic",
+   "param": 8,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 0.9994,
+   "a2": 0.7034,
+   "kind": "email",
+   "op": "mosaic",
+   "param": 8,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 1.0,
+   "a2": 0.5429,
+   "kind": "name",
+   "op": "mosaic",
+   "param": 8,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 1.0,
+   "a2": 0.6226,
+   "kind": "digits",
+   "op": "mosaic",
+   "param": 8,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 1.0,
+   "a2": 0.2239,
+   "kind": "hex",
+   "op": "mosaic",
+   "param": 8,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 1.0,
+   "a2": 0.8136,
+   "kind": "email",
+   "op": "mosaic",
+   "param": 8,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 1.0,
+   "a2": 0.79,
+   "kind": "name",
+   "op": "mosaic",
+   "param": 8,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 1.0,
+   "a2": 0.855,
+   "kind": "digits",
+   "op": "mosaic",
+   "param": 8,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 1.0,
+   "a2": 0.6075,
+   "kind": "hex",
+   "op": "mosaic",
+   "param": 8,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 1.0,
+   "a2": 0.9216,
+   "kind": "email",
+   "op": "mosaic",
+   "param": 8,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 1.0,
+   "a2": 0.9019,
+   "kind": "name",
+   "op": "mosaic",
+   "param": 8,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 1.0,
+   "a2": 0.9911,
+   "kind": "digits",
+   "op": "mosaic",
+   "param": 8,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 1.0,
+   "a2": 0.9547,
+   "kind": "hex",
+   "op": "mosaic",
+   "param": 8,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 1.0,
+   "a2": 0.9863,
+   "kind": "email",
+   "op": "mosaic",
+   "param": 8,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 1.0,
+   "a2": 0.9951,
+   "kind": "name",
+   "op": "mosaic",
+   "param": 8,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 0.9603,
+   "a2": 0.3905,
+   "kind": "digits",
+   "op": "mosaic",
+   "param": 10,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 0.8472,
+   "a2": 0.1319,
+   "kind": "hex",
+   "op": "mosaic",
+   "param": 10,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 0.999,
+   "a2": 0.6333,
+   "kind": "email",
+   "op": "mosaic",
+   "param": 10,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 1.0,
+   "a2": 0.4253,
+   "kind": "name",
+   "op": "mosaic",
+   "param": 10,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 0.9961,
+   "a2": 0.5121,
+   "kind": "digits",
+   "op": "mosaic",
+   "param": 10,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 0.9925,
+   "a2": 0.1469,
+   "kind": "hex",
+   "op": "mosaic",
+   "param": 10,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 0.9996,
+   "a2": 0.7308,
+   "kind": "email",
+   "op": "mosaic",
+   "param": 10,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 1.0,
+   "a2": 0.622,
+   "kind": "name",
+   "op": "mosaic",
+   "param": 10,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 1.0,
+   "a2": 0.6463,
+   "kind": "digits",
+   "op": "mosaic",
+   "param": 10,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 0.9994,
+   "a2": 0.2589,
+   "kind": "hex",
+   "op": "mosaic",
+   "param": 10,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 1.0,
+   "a2": 0.848,
+   "kind": "email",
+   "op": "mosaic",
+   "param": 10,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 1.0,
+   "a2": 0.8235,
+   "kind": "name",
+   "op": "mosaic",
+   "param": 10,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 1.0,
+   "a2": 0.9255,
+   "kind": "digits",
+   "op": "mosaic",
+   "param": 10,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 1.0,
+   "a2": 0.8414,
+   "kind": "hex",
+   "op": "mosaic",
+   "param": 10,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 0.9996,
+   "a2": 0.9513,
+   "kind": "email",
+   "op": "mosaic",
+   "param": 10,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 1.0,
+   "a2": 0.9671,
+   "kind": "name",
+   "op": "mosaic",
+   "param": 10,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 0.8153,
+   "a2": 0.345,
+   "kind": "digits",
+   "op": "mosaic",
+   "param": 12,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 0.5866,
+   "a2": 0.1247,
+   "kind": "hex",
+   "op": "mosaic",
+   "param": 12,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 0.9858,
+   "a2": 0.5904,
+   "kind": "email",
+   "op": "mosaic",
+   "param": 12,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 0.9979,
+   "a2": 0.3499,
+   "kind": "name",
+   "op": "mosaic",
+   "param": 12,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 0.9858,
+   "a2": 0.4055,
+   "kind": "digits",
+   "op": "mosaic",
+   "param": 12,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 0.9436,
+   "a2": 0.1331,
+   "kind": "hex",
+   "op": "mosaic",
+   "param": 12,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 0.9994,
+   "a2": 0.6715,
+   "kind": "email",
+   "op": "mosaic",
+   "param": 12,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 1.0,
+   "a2": 0.5168,
+   "kind": "name",
+   "op": "mosaic",
+   "param": 12,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 0.9968,
+   "a2": 0.5274,
+   "kind": "digits",
+   "op": "mosaic",
+   "param": 12,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 0.9919,
+   "a2": 0.1614,
+   "kind": "hex",
+   "op": "mosaic",
+   "param": 12,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 0.9994,
+   "a2": 0.7752,
+   "kind": "email",
+   "op": "mosaic",
+   "param": 12,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 1.0,
+   "a2": 0.6782,
+   "kind": "name",
+   "op": "mosaic",
+   "param": 12,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 1.0,
+   "a2": 0.8195,
+   "kind": "digits",
+   "op": "mosaic",
+   "param": 12,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 1.0,
+   "a2": 0.6102,
+   "kind": "hex",
+   "op": "mosaic",
+   "param": 12,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 0.9996,
+   "a2": 0.8973,
+   "kind": "email",
+   "op": "mosaic",
+   "param": 12,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 1.0,
+   "a2": 0.8874,
+   "kind": "name",
+   "op": "mosaic",
+   "param": 12,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 0.5103,
+   "a2": 0.3018,
+   "kind": "digits",
+   "op": "mosaic",
+   "param": 16,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 0.2239,
+   "a2": 0.1241,
+   "kind": "hex",
+   "op": "mosaic",
+   "param": 16,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 0.8988,
+   "a2": 0.5343,
+   "kind": "email",
+   "op": "mosaic",
+   "param": 16,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 0.9205,
+   "a2": 0.2481,
+   "kind": "name",
+   "op": "mosaic",
+   "param": 16,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 0.8137,
+   "a2": 0.3305,
+   "kind": "digits",
+   "op": "mosaic",
+   "param": 16,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 0.5527,
+   "a2": 0.1305,
+   "kind": "hex",
+   "op": "mosaic",
+   "param": 16,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 0.9662,
+   "a2": 0.6042,
+   "kind": "email",
+   "op": "mosaic",
+   "param": 16,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 0.9855,
+   "a2": 0.3536,
+   "kind": "name",
+   "op": "mosaic",
+   "param": 16,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 0.9589,
+   "a2": 0.415,
+   "kind": "digits",
+   "op": "mosaic",
+   "param": 16,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 0.85,
+   "a2": 0.1341,
+   "kind": "hex",
+   "op": "mosaic",
+   "param": 16,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 0.9939,
+   "a2": 0.6887,
+   "kind": "email",
+   "op": "mosaic",
+   "param": 16,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 1.0,
+   "a2": 0.5059,
+   "kind": "name",
+   "op": "mosaic",
+   "param": 16,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 0.9992,
+   "a2": 0.6161,
+   "kind": "digits",
+   "op": "mosaic",
+   "param": 16,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 0.9983,
+   "a2": 0.2602,
+   "kind": "hex",
+   "op": "mosaic",
+   "param": 16,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 0.9996,
+   "a2": 0.7996,
+   "kind": "email",
+   "op": "mosaic",
+   "param": 16,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 1.0,
+   "a2": 0.7448,
+   "kind": "name",
+   "op": "mosaic",
+   "param": 16,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 0.4155,
+   "a2": 0.2979,
+   "kind": "digits",
+   "op": "mosaic",
+   "param": 20,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 0.1692,
+   "a2": 0.1244,
+   "kind": "hex",
+   "op": "mosaic",
+   "param": 20,
+   "size": 12,
+   "verdict": "partial"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 0.7762,
+   "a2": 0.5017,
+   "kind": "email",
+   "op": "mosaic",
+   "param": 20,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 0.7048,
+   "a2": 0.2183,
+   "kind": "name",
+   "op": "mosaic",
+   "param": 20,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 0.5761,
+   "a2": 0.2995,
+   "kind": "digits",
+   "op": "mosaic",
+   "param": 20,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 0.2589,
+   "a2": 0.1334,
+   "kind": "hex",
+   "op": "mosaic",
+   "param": 20,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 0.9237,
+   "a2": 0.5367,
+   "kind": "email",
+   "op": "mosaic",
+   "param": 20,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 0.9459,
+   "a2": 0.2684,
+   "kind": "name",
+   "op": "mosaic",
+   "param": 20,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 0.8003,
+   "a2": 0.3205,
+   "kind": "digits",
+   "op": "mosaic",
+   "param": 20,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 0.5123,
+   "a2": 0.1222,
+   "kind": "hex",
+   "op": "mosaic",
+   "param": 20,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 0.9733,
+   "a2": 0.6201,
+   "kind": "email",
+   "op": "mosaic",
+   "param": 20,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 0.9801,
+   "a2": 0.3533,
+   "kind": "name",
+   "op": "mosaic",
+   "param": 20,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 0.9879,
+   "a2": 0.4676,
+   "kind": "digits",
+   "op": "mosaic",
+   "param": 20,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 0.9453,
+   "a2": 0.1931,
+   "kind": "hex",
+   "op": "mosaic",
+   "param": 20,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 0.9992,
+   "a2": 0.7079,
+   "kind": "email",
+   "op": "mosaic",
+   "param": 20,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 1.0,
+   "a2": 0.5785,
+   "kind": "name",
+   "op": "mosaic",
+   "param": 20,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 0.3513,
+   "a2": 0.2829,
+   "kind": "digits",
+   "op": "mosaic",
+   "param": 24,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 0.1523,
+   "a2": 0.1208,
+   "kind": "hex",
+   "op": "mosaic",
+   "param": 24,
+   "size": 12,
+   "verdict": "partial"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 0.6862,
+   "a2": 0.4961,
+   "kind": "email",
+   "op": "mosaic",
+   "param": 24,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 0.5324,
+   "a2": 0.2045,
+   "kind": "name",
+   "op": "mosaic",
+   "param": 24,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 0.4439,
+   "a2": 0.2982,
+   "kind": "digits",
+   "op": "mosaic",
+   "param": 24,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 0.1895,
+   "a2": 0.1297,
+   "kind": "hex",
+   "op": "mosaic",
+   "param": 24,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 0.8135,
+   "a2": 0.5038,
+   "kind": "email",
+   "op": "mosaic",
+   "param": 24,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 0.8472,
+   "a2": 0.2341,
+   "kind": "name",
+   "op": "mosaic",
+   "param": 24,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 0.5979,
+   "a2": 0.2971,
+   "kind": "digits",
+   "op": "mosaic",
+   "param": 24,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 0.2787,
+   "a2": 0.1241,
+   "kind": "hex",
+   "op": "mosaic",
+   "param": 24,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 0.9296,
+   "a2": 0.5709,
+   "kind": "email",
+   "op": "mosaic",
+   "param": 24,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 0.9587,
+   "a2": 0.2929,
+   "kind": "name",
+   "op": "mosaic",
+   "param": 24,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 0.9205,
+   "a2": 0.3958,
+   "kind": "digits",
+   "op": "mosaic",
+   "param": 24,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 0.7342,
+   "a2": 0.167,
+   "kind": "hex",
+   "op": "mosaic",
+   "param": 24,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 0.9898,
+   "a2": 0.662,
+   "kind": "email",
+   "op": "mosaic",
+   "param": 24,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 0.9977,
+   "a2": 0.4601,
+   "kind": "name",
+   "op": "mosaic",
+   "param": 24,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 1.0,
+   "a2": 1.0,
+   "kind": "digits",
+   "op": "blur",
+   "param": 1,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 1.0,
+   "a2": 0.9934,
+   "kind": "hex",
+   "op": "blur",
+   "param": 1,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 1.0,
+   "a2": 1.0,
+   "kind": "email",
+   "op": "blur",
+   "param": 1,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 1.0,
+   "a2": 0.9993,
+   "kind": "name",
+   "op": "blur",
+   "param": 1,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 1.0,
+   "a2": 1.0,
+   "kind": "digits",
+   "op": "blur",
+   "param": 1,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 1.0,
+   "a2": 0.9994,
+   "kind": "hex",
+   "op": "blur",
+   "param": 1,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 1.0,
+   "a2": 0.9994,
+   "kind": "email",
+   "op": "blur",
+   "param": 1,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 1.0,
+   "a2": 1.0,
+   "kind": "name",
+   "op": "blur",
+   "param": 1,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 1.0,
+   "a2": 1.0,
+   "kind": "digits",
+   "op": "blur",
+   "param": 1,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 1.0,
+   "a2": 1.0,
+   "kind": "hex",
+   "op": "blur",
+   "param": 1,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 1.0,
+   "a2": 1.0,
+   "kind": "email",
+   "op": "blur",
+   "param": 1,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 1.0,
+   "a2": 1.0,
+   "kind": "name",
+   "op": "blur",
+   "param": 1,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 1.0,
+   "a2": 1.0,
+   "kind": "digits",
+   "op": "blur",
+   "param": 1,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 1.0,
+   "a2": 0.9998,
+   "kind": "hex",
+   "op": "blur",
+   "param": 1,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 1.0,
+   "a2": 1.0,
+   "kind": "email",
+   "op": "blur",
+   "param": 1,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 1.0,
+   "a2": 1.0,
+   "kind": "name",
+   "op": "blur",
+   "param": 1,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 1.0,
+   "a2": 0.9997,
+   "kind": "digits",
+   "op": "blur",
+   "param": 1.5,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 1.0,
+   "a2": 0.9925,
+   "kind": "hex",
+   "op": "blur",
+   "param": 1.5,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 1.0,
+   "a2": 0.9952,
+   "kind": "email",
+   "op": "blur",
+   "param": 1.5,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 1.0,
+   "a2": 0.9993,
+   "kind": "name",
+   "op": "blur",
+   "param": 1.5,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 1.0,
+   "a2": 1.0,
+   "kind": "digits",
+   "op": "blur",
+   "param": 1.5,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 1.0,
+   "a2": 0.9994,
+   "kind": "hex",
+   "op": "blur",
+   "param": 1.5,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 1.0,
+   "a2": 0.9996,
+   "kind": "email",
+   "op": "blur",
+   "param": 1.5,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 1.0,
+   "a2": 1.0,
+   "kind": "name",
+   "op": "blur",
+   "param": 1.5,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 1.0,
+   "a2": 1.0,
+   "kind": "digits",
+   "op": "blur",
+   "param": 1.5,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 1.0,
+   "a2": 1.0,
+   "kind": "hex",
+   "op": "blur",
+   "param": 1.5,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 1.0,
+   "a2": 1.0,
+   "kind": "email",
+   "op": "blur",
+   "param": 1.5,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 1.0,
+   "a2": 1.0,
+   "kind": "name",
+   "op": "blur",
+   "param": 1.5,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 1.0,
+   "a2": 1.0,
+   "kind": "digits",
+   "op": "blur",
+   "param": 1.5,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 1.0,
+   "a2": 1.0,
+   "kind": "hex",
+   "op": "blur",
+   "param": 1.5,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 1.0,
+   "a2": 1.0,
+   "kind": "email",
+   "op": "blur",
+   "param": 1.5,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 1.0,
+   "a2": 1.0,
+   "kind": "name",
+   "op": "blur",
+   "param": 1.5,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 1.0,
+   "a2": 0.9995,
+   "kind": "digits",
+   "op": "blur",
+   "param": 2,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 0.9823,
+   "a2": 0.977,
+   "kind": "hex",
+   "op": "blur",
+   "param": 2,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 0.9927,
+   "a2": 0.9957,
+   "kind": "email",
+   "op": "blur",
+   "param": 2,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 1.0,
+   "a2": 0.9989,
+   "kind": "name",
+   "op": "blur",
+   "param": 2,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 1.0,
+   "a2": 1.0,
+   "kind": "digits",
+   "op": "blur",
+   "param": 2,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 1.0,
+   "a2": 0.9955,
+   "kind": "hex",
+   "op": "blur",
+   "param": 2,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 1.0,
+   "a2": 0.9996,
+   "kind": "email",
+   "op": "blur",
+   "param": 2,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 1.0,
+   "a2": 1.0,
+   "kind": "name",
+   "op": "blur",
+   "param": 2,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 1.0,
+   "a2": 1.0,
+   "kind": "digits",
+   "op": "blur",
+   "param": 2,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 1.0,
+   "a2": 1.0,
+   "kind": "hex",
+   "op": "blur",
+   "param": 2,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 1.0,
+   "a2": 1.0,
+   "kind": "email",
+   "op": "blur",
+   "param": 2,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 1.0,
+   "a2": 1.0,
+   "kind": "name",
+   "op": "blur",
+   "param": 2,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 1.0,
+   "a2": 1.0,
+   "kind": "digits",
+   "op": "blur",
+   "param": 2,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 1.0,
+   "a2": 1.0,
+   "kind": "hex",
+   "op": "blur",
+   "param": 2,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 1.0,
+   "a2": 1.0,
+   "kind": "email",
+   "op": "blur",
+   "param": 2,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 1.0,
+   "a2": 1.0,
+   "kind": "name",
+   "op": "blur",
+   "param": 2,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 1.0,
+   "a2": 0.9982,
+   "kind": "digits",
+   "op": "blur",
+   "param": 3,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 0.8398,
+   "a2": 0.9231,
+   "kind": "hex",
+   "op": "blur",
+   "param": 3,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 0.9227,
+   "a2": 0.9915,
+   "kind": "email",
+   "op": "blur",
+   "param": 3,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 0.9692,
+   "a2": 0.9905,
+   "kind": "name",
+   "op": "blur",
+   "param": 3,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 1.0,
+   "a2": 1.0,
+   "kind": "digits",
+   "op": "blur",
+   "param": 3,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 0.97,
+   "a2": 0.99,
+   "kind": "hex",
+   "op": "blur",
+   "param": 3,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 0.9801,
+   "a2": 0.9998,
+   "kind": "email",
+   "op": "blur",
+   "param": 3,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 1.0,
+   "a2": 1.0,
+   "kind": "name",
+   "op": "blur",
+   "param": 3,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 1.0,
+   "a2": 1.0,
+   "kind": "digits",
+   "op": "blur",
+   "param": 3,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 1.0,
+   "a2": 1.0,
+   "kind": "hex",
+   "op": "blur",
+   "param": 3,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 0.9912,
+   "a2": 1.0,
+   "kind": "email",
+   "op": "blur",
+   "param": 3,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 1.0,
+   "a2": 1.0,
+   "kind": "name",
+   "op": "blur",
+   "param": 3,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 1.0,
+   "a2": 1.0,
+   "kind": "digits",
+   "op": "blur",
+   "param": 3,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 1.0,
+   "a2": 1.0,
+   "kind": "hex",
+   "op": "blur",
+   "param": 3,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 1.0,
+   "a2": 1.0,
+   "kind": "email",
+   "op": "blur",
+   "param": 3,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 1.0,
+   "a2": 1.0,
+   "kind": "name",
+   "op": "blur",
+   "param": 3,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 1.0,
+   "a2": 0.9689,
+   "kind": "digits",
+   "op": "blur",
+   "param": 4,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 0.5328,
+   "a2": 0.7395,
+   "kind": "hex",
+   "op": "blur",
+   "param": 4,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 0.8452,
+   "a2": 0.9846,
+   "kind": "email",
+   "op": "blur",
+   "param": 4,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 0.8589,
+   "a2": 0.9389,
+   "kind": "name",
+   "op": "blur",
+   "param": 4,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 1.0,
+   "a2": 0.9989,
+   "kind": "digits",
+   "op": "blur",
+   "param": 4,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 0.7794,
+   "a2": 0.9748,
+   "kind": "hex",
+   "op": "blur",
+   "param": 4,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 0.9177,
+   "a2": 0.9989,
+   "kind": "email",
+   "op": "blur",
+   "param": 4,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 0.9612,
+   "a2": 0.9949,
+   "kind": "name",
+   "op": "blur",
+   "param": 4,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 1.0,
+   "a2": 1.0,
+   "kind": "digits",
+   "op": "blur",
+   "param": 4,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 0.9603,
+   "a2": 0.9995,
+   "kind": "hex",
+   "op": "blur",
+   "param": 4,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 0.9726,
+   "a2": 0.9996,
+   "kind": "email",
+   "op": "blur",
+   "param": 4,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 1.0,
+   "a2": 0.9997,
+   "kind": "name",
+   "op": "blur",
+   "param": 4,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 1.0,
+   "a2": 1.0,
+   "kind": "digits",
+   "op": "blur",
+   "param": 4,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 1.0,
+   "a2": 1.0,
+   "kind": "hex",
+   "op": "blur",
+   "param": 4,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 1.0,
+   "a2": 1.0,
+   "kind": "email",
+   "op": "blur",
+   "param": 4,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 1.0,
+   "a2": 1.0,
+   "kind": "name",
+   "op": "blur",
+   "param": 4,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 1.0,
+   "a2": 0.7171,
+   "kind": "digits",
+   "op": "blur",
+   "param": 6,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 0.1492,
+   "a2": 0.1717,
+   "kind": "hex",
+   "op": "blur",
+   "param": 6,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 0.6994,
+   "a2": 0.9032,
+   "kind": "email",
+   "op": "blur",
+   "param": 6,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 0.5942,
+   "a2": 0.7375,
+   "kind": "name",
+   "op": "blur",
+   "param": 6,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 1.0,
+   "a2": 0.9318,
+   "kind": "digits",
+   "op": "blur",
+   "param": 6,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 0.3017,
+   "a2": 0.7442,
+   "kind": "hex",
+   "op": "blur",
+   "param": 6,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 0.7873,
+   "a2": 0.9752,
+   "kind": "email",
+   "op": "blur",
+   "param": 6,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 0.7891,
+   "a2": 0.9241,
+   "kind": "name",
+   "op": "blur",
+   "param": 6,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 1.0,
+   "a2": 0.9974,
+   "kind": "digits",
+   "op": "blur",
+   "param": 6,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 0.6813,
+   "a2": 0.9911,
+   "kind": "hex",
+   "op": "blur",
+   "param": 6,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 0.8673,
+   "a2": 0.9961,
+   "kind": "email",
+   "op": "blur",
+   "param": 6,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 0.8793,
+   "a2": 0.9933,
+   "kind": "name",
+   "op": "blur",
+   "param": 6,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 1.0,
+   "a2": 1.0,
+   "kind": "digits",
+   "op": "blur",
+   "param": 6,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 0.9311,
+   "a2": 1.0,
+   "kind": "hex",
+   "op": "blur",
+   "param": 6,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 0.9671,
+   "a2": 1.0,
+   "kind": "email",
+   "op": "blur",
+   "param": 6,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 1.0,
+   "a2": 0.9979,
+   "kind": "name",
+   "op": "blur",
+   "param": 6,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 0.5563,
+   "a2": 0.4516,
+   "kind": "digits",
+   "op": "blur",
+   "param": 8,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 0.1328,
+   "a2": 0.1258,
+   "kind": "hex",
+   "op": "blur",
+   "param": 8,
+   "size": 12,
+   "verdict": "partial"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 0.6334,
+   "a2": 0.7554,
+   "kind": "email",
+   "op": "blur",
+   "param": 8,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 0.4862,
+   "a2": 0.5298,
+   "kind": "name",
+   "op": "blur",
+   "param": 8,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 1.0,
+   "a2": 0.7124,
+   "kind": "digits",
+   "op": "blur",
+   "param": 8,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 0.1342,
+   "a2": 0.315,
+   "kind": "hex",
+   "op": "blur",
+   "param": 8,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 0.7066,
+   "a2": 0.9094,
+   "kind": "email",
+   "op": "blur",
+   "param": 8,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 0.5653,
+   "a2": 0.7565,
+   "kind": "name",
+   "op": "blur",
+   "param": 8,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 1.0,
+   "a2": 0.9318,
+   "kind": "digits",
+   "op": "blur",
+   "param": 8,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 0.2572,
+   "a2": 0.8195,
+   "kind": "hex",
+   "op": "blur",
+   "param": 8,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 0.7185,
+   "a2": 0.9839,
+   "kind": "email",
+   "op": "blur",
+   "param": 8,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 0.7379,
+   "a2": 0.9551,
+   "kind": "name",
+   "op": "blur",
+   "param": 8,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 1.0,
+   "a2": 0.9997,
+   "kind": "digits",
+   "op": "blur",
+   "param": 8,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 0.6787,
+   "a2": 0.9995,
+   "kind": "hex",
+   "op": "blur",
+   "param": 8,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 0.8998,
+   "a2": 0.999,
+   "kind": "email",
+   "op": "blur",
+   "param": 8,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 0.9021,
+   "a2": 0.9994,
+   "kind": "name",
+   "op": "blur",
+   "param": 8,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 0.3389,
+   "a2": 0.3132,
+   "kind": "digits",
+   "op": "blur",
+   "param": 12,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 0.1205,
+   "a2": 0.1156,
+   "kind": "hex",
+   "op": "blur",
+   "param": 12,
+   "size": 12,
+   "verdict": "safe"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 0.5423,
+   "a2": 0.6145,
+   "kind": "email",
+   "op": "blur",
+   "param": 12,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 0.3737,
+   "a2": 0.3301,
+   "kind": "name",
+   "op": "blur",
+   "param": 12,
+   "size": 12,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 0.3758,
+   "a2": 0.3771,
+   "kind": "digits",
+   "op": "blur",
+   "param": 12,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 0.1159,
+   "a2": 0.1181,
+   "kind": "hex",
+   "op": "blur",
+   "param": 12,
+   "size": 16,
+   "verdict": "safe"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 0.6125,
+   "a2": 0.6917,
+   "kind": "email",
+   "op": "blur",
+   "param": 12,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 0.4613,
+   "a2": 0.4468,
+   "kind": "name",
+   "op": "blur",
+   "param": 12,
+   "size": 16,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 0.5458,
+   "a2": 0.5705,
+   "kind": "digits",
+   "op": "blur",
+   "param": 12,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 0.1222,
+   "a2": 0.2028,
+   "kind": "hex",
+   "op": "blur",
+   "param": 12,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 0.639,
+   "a2": 0.8746,
+   "kind": "email",
+   "op": "blur",
+   "param": 12,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 0.4975,
+   "a2": 0.7414,
+   "kind": "name",
+   "op": "blur",
+   "param": 12,
+   "size": 20,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.2534,
+   "a1": 1.0,
+   "a2": 0.9355,
+   "kind": "digits",
+   "op": "blur",
+   "param": 12,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1175,
+   "a1": 0.1516,
+   "a2": 0.8198,
+   "kind": "hex",
+   "op": "blur",
+   "param": 12,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.4286,
+   "a1": 0.7118,
+   "a2": 0.9779,
+   "kind": "email",
+   "op": "blur",
+   "param": 12,
+   "size": 28,
+   "verdict": "leaky"
+  },
+  {
+   "a0": 0.1075,
+   "a1": 0.702,
+   "a2": 0.9472,
+   "kind": "name",
+   "op": "blur",
+   "param": 12,
+   "size": 28,
+   "verdict": "leaky"
+  }
+ ],
  "runs": [
   {
    "commit": "64ffe8b",
    "experiment": "dev_survey_beam32"
   },
   {
-   "commit": "b21fe8e",
+   "commit": "df871e8",
    "experiment": "dev_tune_a2"
   },
   {
@@ -92,6 +2654,10 @@
   {
    "commit": "a1402ac",
    "experiment": "e0d_solid"
+  },
+  {
+   "commit": "761beb9",
+   "experiment": "e1"
   },
   {
    "commit": "de60444",
@@ -120,6 +2686,10 @@
   {
    "commit": "cca66ce",
    "experiment": "train_a2-mosaic"
+  },
+  {
+   "commit": "58b6f2c",
+   "experiment": "train_a2-mosaic-continued"
   }
  ]
 }
