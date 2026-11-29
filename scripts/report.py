@@ -20,12 +20,13 @@ sys.path.insert(0, str(ROOT))
 
 from experiments import ledger as ledger_mod  # noqa: E402
 from experiments.grid import BLOCKS, SIGMAS, SIZES, TYPES  # noqa: E402
+from experiments.grid_ext import E1B_PARAMS, EXT  # noqa: E402
 from pixelproof import metrics as M  # noqa: E402
 
 LEDGER = ROOT / "results" / "ledger.jsonl"
 OUT = ROOT / "docs" / "RESULTS.md"
 SITE_DATA = ROOT / "site" / "data.json"
-IDS = ["H1", "H2", "H3", "H4", "H5", "H6", "H7", "H8", "H9", "H9b", "H10", "H11", "H11b", "H12", "H13"]
+IDS = ["H1", "H2", "H3", "H3b", "H4", "H4b", "H5", "H6", "H7", "H8", "H9", "H9b", "H10", "H11", "H11b", "H12", "H13"]
 NOT_RUN = "its experiment has no ledger line yet"
 
 
@@ -58,20 +59,22 @@ def best_acc(c: dict) -> float:
     return max(c["a1"]["char_acc"], c["a2"]["char_acc"])
 
 
-def thresholds(e1: dict, op: str = "mosaic") -> dict:
-    """b* (or sigma*) per (size, type): smallest grid value with it and all larger ones safe; None = beyond the grid."""
-    grid = BLOCKS if op == "mosaic" else SIGMAS
+def thresholds(e1: dict, op: str = "mosaic", e1b: dict | None = None) -> dict:
+    """b* (or sigma*) per (size, type): smallest grid value with it and all larger ones safe; None = beyond the grid.
+    With e1b, on the extended grid (E1 and E1b together, amendment 2026-11-29 (2))."""
+    grid = (BLOCKS if op == "mosaic" else SIGMAS) if e1b is None else EXT[op]
+    pool = cells(e1) + (cells(e1b) if e1b else [])
     out = {}
     for size in SIZES:
         for t in TYPES:
-            cs = {c["cell"]["param"]: c["verdict"] for c in cells(e1)
+            cs = {c["cell"]["param"]: c["verdict"] for c in pool
                   if c["cell"]["op"] == op and c["cell"]["size"] == size and c["cell"]["kind"] == t}
             out[(size, t)] = M.threshold([float(p) for p in grid], [cs[float(p)] for p in grid])
     return out
 
 
-def _fmt_thr(v, op="mosaic") -> str:
-    top = BLOCKS[-1] if op == "mosaic" else SIGMAS[-1]
+def _fmt_thr(v, op="mosaic", ext=False) -> str:
+    top = (BLOCKS[-1] if op == "mosaic" else SIGMAS[-1]) if not ext else EXT[op][-1]
     return f"> {top:g}" if v is None else f"{v:g}"
 
 
@@ -105,33 +108,53 @@ def h3(runs):
     e1 = runs.get("e1")
     if not e1:
         return None, NOT_RUN
-    thr = thresholds(e1)
+    return _h3(thresholds(e1), e1)
+
+
+def h3b(runs):
+    e1, e1b = runs.get("e1"), runs.get("e1b")
+    if not (e1 and e1b):
+        return None, NOT_RUN
+    return _h3(thresholds(e1, "mosaic", e1b), e1, "the extended grid")
+
+
+def _h3(thr, e1, where="the grid"):
     xh = {c["cell"]["size"]: c["x_height"] for c in cells(e1)}
     parts, holds, judgeable = [], 0, 0
     for t in TYPES:
         ratios = [thr[(s, t)] / xh[s] for s in SIZES if thr[(s, t)] is not None]
         if len(ratios) < 3:
-            parts.append(f"{t}: b* inside the grid at {len(ratios)} sizes (needs 3)")
+            parts.append(f"{t}: b* inside {where} at {len(ratios)} sizes (needs 3)")
             continue
         judgeable += 1
         f = max(ratios) / min(ratios)
         holds += f <= 1.5
         parts.append(f"{t}: b*/x-height {min(ratios):.2f}-{max(ratios):.2f}, factor {f:.2f}")
     if judgeable < 3:
-        return None, "; ".join(parts) + f" -- only {judgeable} types have 3 sizes with b* in the grid (rule needs 3)"
-    return holds >= 3, "; ".join(parts) + f" -- {holds} of 4 types within a factor 1.5 (rule: >= 3)"
+        return None, "; ".join(parts) + f" -- only {judgeable} types have 3 sizes with b* in {where} (rule needs 3)"
+    return holds >= 3, "; ".join(parts) + f" -- {holds} of 4 types within a factor 1.5 on {where} (rule: >= 3)"
 
 
 def h4(runs):
     e1 = runs.get("e1")
     if not e1:
         return None, NOT_RUN
-    thr = thresholds(e1)
+    return _h4(thresholds(e1))
 
+
+def h4b(runs):
+    e1, e1b = runs.get("e1"), runs.get("e1b")
+    if not (e1 and e1b):
+        return None, NOT_RUN
+    return _h4(thresholds(e1, "mosaic", e1b), ext=True)
+
+
+def _h4(thr, ext=False):
     def val(v):
         return math.inf if v is None else v
     wins = sum(val(thr[(s, "digits")]) > val(thr[(s, "hex")]) for s in SIZES)
-    detail = ", ".join(f"{s}px {_fmt_thr(thr[(s, 'digits')])} vs {_fmt_thr(thr[(s, 'hex')])}" for s in SIZES)
+    detail = ", ".join(f"{s}px {_fmt_thr(thr[(s, 'digits')], ext=ext)} vs {_fmt_thr(thr[(s, 'hex')], ext=ext)}"
+                       for s in SIZES)
     return wins >= 3, f"b*(digits) vs b*(hex): {detail}; digits larger at {wins} of 4 sizes (rule: >= 3, ties against)"
 
 
@@ -282,7 +305,7 @@ def h13(runs):
                          f" ({row}; rule: supported if at least one mapped default is leaky)")
 
 
-RULES = {"H1": h1, "H2": h2, "H3": h3, "H4": h4, "H5": h5, "H6": h6, "H7": h7, "H8": h8, "H9": h9, "H9b": h9b, "H10": h10,
+RULES = {"H1": h1, "H2": h2, "H3": h3, "H3b": h3b, "H4": h4, "H4b": h4b, "H5": h5, "H6": h6, "H7": h7, "H8": h8, "H9": h9, "H9b": h9b, "H10": h10,
          "H11": h11, "H11b": h11b, "H12": h12, "H13": h13}
 
 
@@ -310,6 +333,25 @@ def map_table(e1: dict, op: str) -> list[str]:
     return lines
 
 
+def e1b_table(e1: dict, e1b: dict, op: str) -> list[str]:
+    """E1b's cells (combined verdict, better accuracy, A1/A2 verdicts) and the thresholds on the extended grid."""
+    grid = E1B_PARAMS[op]
+    mark = {"leaky": "L", "partial": "p", "safe": "."}
+    lines = [f"| size, type | " + " | ".join(f"{p:g}" for p in grid) + " | threshold (extended grid) |",
+             "|---|" + "---|" * (len(grid) + 1)]
+    by = {(c["cell"]["param"], c["cell"]["size"], c["cell"]["kind"]): c for c in cells(e1b) if c["cell"]["op"] == op}
+    thr = thresholds(e1, op, e1b)
+    for s in SIZES:
+        for t in TYPES:
+            row = []
+            for p in grid:
+                c = by[(float(p), s, t)]
+                row.append(f"{mark[c['verdict']]} {best_acc(c):.2f} "
+                           f"({mark[c['a1_verdict']['verdict']]}/{mark[c['a2_verdict']['verdict']]})")
+            lines.append(f"| {s}px {t} | " + " | ".join(row) + f" | {_fmt_thr(thr[(s, t)], op, ext=True)} |")
+    return lines
+
+
 def results_md(runs: dict) -> str:
     L = ["# Results", "", "Generated by `scripts/report.py` from `results/ledger.jsonl`. Do not edit by hand.", "",
          "## Hypothesis verdicts", "", "| Hypothesis | Verdict | Evidence |", "|---|---|---|"]
@@ -323,6 +365,16 @@ def results_md(runs: dict) -> str:
         L += map_table(e1, "mosaic")
         L += ["", "### Gaussian blur (sigma, px)", ""]
         L += map_table(e1, "blur")
+    e1b = runs.get("e1b")
+    if e1 and e1b:
+        L += ["", "## E1b: the map extended until safety appears", "",
+              f"Held-out, {e1b['config']['n']} strings per cell (the first of E1's, same layouts); run {src(e1b)}. "
+              "Each cell: verdict, the better attack's character accuracy, and (A1/A2) verdicts. A2 was trained "
+              "on blocks up to 24 and sigma up to 12. Threshold on the E1 and E1b grids together.", "",
+              "### Mosaic (block size, px)", ""]
+        L += e1b_table(e1, e1b, "mosaic")
+        L += ["", "### Gaussian blur (sigma, px)", ""]
+        L += e1b_table(e1, e1b, "blur")
     e7 = runs.get("e7_tools")
     if e7:
         L += ["", "## E7: default settings of real tools on the map", "",
