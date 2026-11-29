@@ -1,9 +1,9 @@
 """E7: the default redaction settings of real tools, looked up in the E1 safety map (PLAN.md, amendment 2026-11-29).
 
-    python -m experiments.e7_tools        (after E1's final stage; no new data, no GPU)
+    python -m experiments.e7_tools        (after the final stages of E1 and E1b; no new data, no GPU)
 
 Each default was read from the tool's source code at the pinned commit below (2026-11-29). A mapped default takes
-the E1 verdict of its operator at the largest grid value not above it (a weaker setting, so never optimistic); a
+the verdict, on the E1 and E1b grids together (amendment 2026-11-29 (2)), of its operator at the largest grid value not above it (a weaker setting, so never optimistic); a
 default above the grid takes the largest grid value's verdict. Tools whose default is not a block mean on a regular
 grid or a Gaussian blur are listed with the reason and not looked up.
 """
@@ -15,7 +15,8 @@ import json
 from dataclasses import asdict, dataclass
 
 from experiments import ledger
-from experiments.grid import BLOCKS, SIGMAS, SIZES, TYPES
+from experiments.grid import SIZES, TYPES
+from experiments.grid_ext import EXT
 
 SUMMARY = ("digits", 16)  # H13's row
 
@@ -79,7 +80,7 @@ TOOLS = (
 def grid_value(op: str, value: float) -> float:
     """The largest grid value not above `value`. Below the grid there is none: a stronger grid setting would be
     optimistic, so that is an error (no tool's default is there)."""
-    grid = sorted(BLOCKS if op == "mosaic" else SIGMAS)
+    grid = sorted(EXT[op])
     below = [g for g in grid if g <= value]
     if not below:
         raise ValueError(f"{op} {value} is below the grid {grid}")
@@ -102,29 +103,31 @@ def lookup(e1_cells: list[dict], d: Default) -> dict:
     return {"grid_value": g, "verdicts": out, "summary": out[f"{SUMMARY[0]}|{SUMMARY[1]}"]["verdict"]}
 
 
-def run(e1_line: dict) -> dict:
+def run(e1_line: dict, e1b_line: dict) -> dict:
+    pool = e1_line["results"]["cells"] + e1b_line["results"]["cells"]
     rows = []
     for d in TOOLS:
         row = asdict(d)
         if d.mapped():
-            row.update(lookup(e1_line["results"]["cells"], d))
+            row.update(lookup(pool, d))
         rows.append(row)
     return {"tools": rows, "summary_row": f"{SUMMARY[0]}|{SUMMARY[1]}"}
 
 
 def main(argv=None) -> None:
     argparse.ArgumentParser(description=__doc__).parse_args(argv)
-    e1 = None
+    last = {}
     for line in ledger.read():
-        if line["experiment"] == "e1":
-            e1 = line
-    if e1 is None:
-        raise SystemExit("E1 has no ledger line yet (run its final stage first)")
-    res = run(e1)
+        last[line["experiment"]] = line
+    if "e1" not in last or "e1b" not in last:
+        raise SystemExit("E1 and E1b need ledger lines first (run their final stages)")
+    e1, e1b = last["e1"], last["e1b"]
+    res = run(e1, e1b)
     for r in res["tools"]:
         print(f'{r["tool"]:24s} {r["feature"]:31s} {r.get("summary", "not on the map: " + r["reason"])}')
     ledger.record("e7_tools", {"lookup": "largest grid value not above the default", "summary_row": res["summary_row"]},
-                  res, {"e1_commit": e1["git"]["commit"], "e1_time": e1["time"],
+                  res, {"e1_commit": e1["git"]["commit"], "e1_time": e1["time"], "e1b_commit": e1b["git"]["commit"],
+                        "e1b_time": e1b["time"],
                         "tools_sha256": ledger.sha256_strings([json.dumps(asdict(d), sort_keys=True) for d in TOOLS])})
 
 

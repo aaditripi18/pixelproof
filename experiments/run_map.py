@@ -25,11 +25,12 @@ from pathlib import Path
 from experiments import ledger
 from experiments.cells import Cell, run_a0, run_a1, samples
 from experiments.grid import e1_cells, e2a_cells, e2b_cells
+from experiments.grid_ext import e1b_cells
 from pixelproof import metrics as M, render as R, strings as S
 
 SEED = 10_000  # the same layouts per string across the three maps
-N = {"e1": 200, "e2a": 100, "e2b": 100}
-CELLS = {"e1": e1_cells, "e2a": e2a_cells, "e2b": e2b_cells}
+N = {"e1": 200, "e1b": 100, "e2a": 100, "e2b": 100}
+CELLS = {"e1": e1_cells, "e1b": e1b_cells, "e2a": e2a_cells, "e2b": e2b_cells}
 BEAM = 32
 A1_DIR = ledger.ROOT / "results" / "a1"
 

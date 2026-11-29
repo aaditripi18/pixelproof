@@ -16,9 +16,19 @@
    "verdict": "not judged"
   },
   {
+   "evidence": "its experiment has no ledger line yet",
+   "id": "H3b",
+   "verdict": "not judged"
+  },
+  {
    "evidence": "b*(digits) vs b*(hex): 12px > 24 vs > 24, 16px > 24 vs > 24, 20px > 24 vs > 24, 28px > 24 vs > 24; digits larger at 0 of 4 sizes (rule: >= 3, ties against)",
    "id": "H4",
    "verdict": "not supported"
+  },
+  {
+   "evidence": "its experiment has no ledger line yet",
+   "id": "H4b",
+   "verdict": "not judged"
   },
   {
    "evidence": "blur at matched variance >= mosaic (best attack) in 121 of 128 pairs (94.5%; rule >= 75%)",
