@@ -6,9 +6,9 @@
    "verdict": "supported"
   },
   {
-   "evidence": "its experiment has no ledger line yet",
+   "evidence": "A1 - A2 character accuracy: png +0.149 [+0.085, +0.214] over 64 cells; JPEG q <= 75 +0.136 [+0.106, +0.170] over 192 cells (rule: png interval above 0 and JPEG interval below 0)",
    "id": "H2",
-   "verdict": "not judged"
+   "verdict": "not supported"
   },
   {
    "evidence": "digits: b* inside the grid at 0 sizes (needs 3); hex: b* inside the grid at 0 sizes (needs 3); email: b* inside the grid at 0 sizes (needs 3); name: b* inside the grid at 0 sizes (needs 3) -- only 0 types have 3 sizes with b* in the grid (rule needs 3)",
@@ -36,9 +36,9 @@
    "verdict": "supported"
   },
   {
-   "evidence": "its experiment has no ledger line yet",
+   "evidence": "60 of 63 cells leaky on png are still leaky at JPEG q 50 (95.2%; rule >= 50%)",
    "id": "H6",
-   "verdict": "not judged"
+   "verdict": "supported"
   },
   {
    "evidence": "its experiment has no ledger line yet",
@@ -2668,6 +2668,10 @@
   {
    "commit": "761beb9",
    "experiment": "e1"
+  },
+  {
+   "commit": "7220653",
+   "experiment": "e2b"
   },
   {
    "commit": "de60444",
