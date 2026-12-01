@@ -177,8 +177,11 @@ def queue(jobs: list[tuple[str, list[str]]], wait: int = 600) -> None:
 
 
 def slow(cell) -> bool:
-    """Cells that can outlast a 12 h Kaggle session on one core (E2a: hex at blur 8 took 11.9 h, blur 12 more)."""
-    return cell.op == "blur" and cell.param >= 6
+    """Cells that can outlast a 12 h Kaggle session on one core (E2a: hex at blur 8 took 11.9 h, blur 12 32.6 h in
+    pieces; hex mosaic 16 took 10.5 h, 20 took 11.9 h and no whole 24 px cell finished)."""
+    if cell.op == "blur":
+        return cell.param >= 6
+    return cell.kind == "hex" and cell.param >= 16
 
 
 def rest_jobs(exp: str, per: int = 4, prefix: str = "rest", skip: tuple[int, list[int]] | None = None,

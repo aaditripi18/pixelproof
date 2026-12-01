@@ -129,3 +129,16 @@ def test_rest_jobs_split_slow_cells_into_pieces(tmp_path, monkeypatch):
     assert [arg(a, "--piece-ids") for _, a in jobs[:2]] == ["0,2,3,4", "5,6,7"]  # piece 1 already done
     assert arg(jobs[2][1], "--cells") == "2,1" and "--pieces" not in jobs[2][1]
     assert kag.rest_jobs("e1", skip_cells={0, 1, 2}) == []
+
+
+def test_slow_covers_large_hex_mosaics():
+    """Regression: only blur cells were split, so whole hex mosaic cells (16-24 px) hit Kaggle's 12 h limit."""
+    import importlib.util
+    from pathlib import Path
+    from experiments.cells import Cell
+    spec = importlib.util.spec_from_file_location("kag_slow", Path(__file__).resolve().parents[1] / "scripts" / "kaggle.py")
+    kag = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(kag)
+    assert all(kag.slow(Cell("hex", "mosaic", b, 16)) for b in (16, 20, 24))
+    assert kag.slow(Cell("digits", "blur", 6, 16)) and not kag.slow(Cell("hex", "blur", 4, 16))
+    assert not kag.slow(Cell("hex", "mosaic", 12, 16)) and not kag.slow(Cell("digits", "mosaic", 24, 16))
