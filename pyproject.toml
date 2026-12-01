@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=84.1"]  # older releases carry advisories (pip-audit, CI job "security")
+requires = ["setuptools>=84.1"]  # older releases carry advisories (pip-audit in CI)
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,7 +7,7 @@ name = "pixelproof"
 dynamic = ["version"]
 description = "Measure how recoverable pixelated or blurred text is, and redact without leaking."
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"  # the first Python with a Pillow free of known advisories
 license = "MIT"
 authors = [{ name = "Aaditya Tripathi" }]
 keywords = ["redaction", "pixelation", "privacy", "ocr", "deep learning", "security"]
@@ -17,7 +17,7 @@ classifiers = [
   "Topic :: Security",
   "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
-dependencies = ["numpy", "pillow", "pypdfium2"]
+dependencies = ["numpy", "pillow>=13.0", "pypdfium2"]
 
 [project.urls]
 Source = "https://github.com/aaditripi18/pixelproof"

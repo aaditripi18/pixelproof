@@ -542,3 +542,34 @@ mosaic specialist is trained. The extended sigma* values are not known yet.
 - **H12b. A specialist does not move the extended boundary much.** The specialist
   turns the threshold cell leaky in at most a quarter of the targets (H12's "1 of
   4"). Not judged with fewer than four targets; the numbers are reported anyway.
+
+## Deviation 2026-12-01: CI runs one job per push, the full matrix by hand; Python 3.11 is the minimum
+
+"Reproducibility discipline" promised the full matrix (three OSes, Python
+3.10-3.13) and a security job in CI, and until now both ran on every push. The
+repository is private, its jobs use a limited monthly allowance, and November's
+ran out. No experiment, rule or verdict is affected.
+
+- **Python 3.10 is dropped.** There pip can only install Pillow 12.3.0, with 42
+  known advisories (pip-audit, 2026-12-01), all fixed in 13.0.0, which needs
+  Python 3.11. The redactor opens untrusted images, so the minimum is now Python
+  3.11 with Pillow 13.0. The old scan ran only on 3.12 and could not see this.
+  The ledger's environments already use Pillow 13.0.0.
+
+- **Each push to main, and each pull request:** one Linux job on Python 3.11, the
+  oldest supported version: the test suite, the check that the generated files
+  match the ledger, pip-audit and bandit. Changes only to PLAN.md, CHANGELOG.md
+  or LICENSE skip it, and a newer run replaces an older one.
+- **Before each push, on the development machine (Windows):** the full test suite
+  on Python 3.11 and 3.12, and the generated-files check.
+- **Before a release:** the full matrix (three OSes, Python 3.11-3.13: 9 jobs,
+  `full.yml`, started by hand) must pass. Until then macOS and Python 3.13 are
+  not tested.
+- **What the old CI showed.** Every run after the last green one (`a06078a`,
+  2026-11-23) failed, and this went unnoticed until 2026-12-01. Five of them
+  failed on every Python version, with a stale RESULTS.md in the log read for
+  each (Linux, 3.12). The others that started failed only on Python 3.10 and
+  3.11; the Linux logs of the last (`c223dbc`) show an f-string in
+  `scripts/build_site.py` that those versions reject (fixed in `18c4673`). The
+  run at `2592bd0` never started (usage limit). Two earlier failures (`8aad333`,
+  `42e95fc`) came before `a06078a` was green.

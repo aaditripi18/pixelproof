@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Security: needs Python 3.11 or newer and Pillow 13 or newer. Python 3.10 can
+  only get Pillow 12.3.0, which has 42 known advisories (pip-audit, 2026-12-01).
+- CI: one Linux job on Python 3.11 per push (tests, generated files, pip-audit,
+  bandit); the full matrix (3 OSes x Python 3.11-3.13) is started by hand before
+  a release.
+- Fixed: `scripts/build_site.py` did not parse on Python 3.11 and older.
+
 ## 0.1.0 (2026-11-23)
 
 - PLAN.md: problem, prior work, threat model, experiments E0-E6 and hypotheses
