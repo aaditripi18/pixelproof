@@ -82,6 +82,11 @@
   },
   {
    "evidence": "its experiment has no ledger line yet",
+   "id": "H12b",
+   "verdict": "not judged"
+  },
+  {
+   "evidence": "its experiment has no ledger line yet",
    "id": "H13",
    "verdict": "not judged"
   }

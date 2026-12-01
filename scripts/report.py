@@ -3,7 +3,8 @@
 Never edit RESULTS.md or data.json by hand: rerun this script. Running it twice gives byte-identical
 output (tested), so a regenerated tree has no diff. Every hypothesis verdict is computed here, by the
 decision rule PLAN.md fixed before the run (H1-H12, H11b and H9b from the amendments of 2026-11-23 and
-2026-11-24, H13 from the amendment of 2026-11-29).
+2026-11-24, H13, H3b and H4b from those of 2026-11-29,
+H12b from that of 2026-12-01).
 """
 
 from __future__ import annotations
@@ -26,7 +27,7 @@ from pixelproof import metrics as M  # noqa: E402
 LEDGER = ROOT / "results" / "ledger.jsonl"
 OUT = ROOT / "docs" / "RESULTS.md"
 SITE_DATA = ROOT / "site" / "data.json"
-IDS = ["H1", "H2", "H3", "H3b", "H4", "H4b", "H5", "H6", "H7", "H8", "H9", "H9b", "H10", "H11", "H11b", "H12", "H13"]
+IDS = ["H1", "H2", "H3", "H3b", "H4", "H4b", "H5", "H6", "H7", "H8", "H9", "H9b", "H10", "H11", "H11b", "H12", "H12b", "H13"]
 NOT_RUN = "its experiment has no ledger line yet"
 
 
@@ -293,6 +294,18 @@ def h12(runs):
                          f"pairs (rule: at most 1 of 4)")
 
 
+def h12b(runs):
+    e5 = runs.get("e5_specialist")
+    if not e5:
+        return None, NOT_RUN
+    ts = e5["results"]["targets"]
+    turned = sum(t["specialist_verdict"] == "leaky" for t in ts)
+    detail = f"the specialist turned the threshold cell leaky in {turned} of {len(ts)} targets on the extended grid"
+    if len(ts) < 4:
+        return None, detail + " (rule needs at least 4 targets)"
+    return turned <= len(ts) / 4, detail + " (rule: at most a quarter)"
+
+
 def h13(runs):
     e7 = runs.get("e7_tools")
     if not e7:
@@ -306,7 +319,7 @@ def h13(runs):
 
 
 RULES = {"H1": h1, "H2": h2, "H3": h3, "H3b": h3b, "H4": h4, "H4b": h4b, "H5": h5, "H6": h6, "H7": h7, "H8": h8, "H9": h9, "H9b": h9b, "H10": h10,
-         "H11": h11, "H11b": h11b, "H12": h12, "H13": h13}
+         "H11": h11, "H11b": h11b, "H12": h12, "H12b": h12b, "H13": h13}
 
 
 def hypotheses(runs: dict) -> list[dict]:
