@@ -516,3 +516,29 @@ not from the shape of the guesses. E1's verdicts stand as recorded.
   mostly on A1. E1b reports each attack's verdict separately, and E5's
   specialists (fine-tuned at the thresholds, when GPU time is next available)
   test exactly the extended b* and sigma*.
+
+## Amendment 2026-12-01: E5 on the extended grid, and H12b (before any specialist is trained and before E1b's final stage)
+
+What had been seen when this was written: E1 and E2b in full; E1b's search stage
+(A1 only) for all 64 mosaic cells, none of them safe, and for 15 of its 48 blur
+cells, as verdict counts per sigma (sigma 16: 9 leaky, 3 partial; sigma 24:
+2 leaky, 1 safe), plus the accuracies of a few of those cells in the run log. A
+cell is safe only if both attacks say so, so no mosaic row has a b* on the E1
+grid or the extended one. E5 as first written fine-tunes at E1's b*, which none
+of its four pairs has. H12 stays as written, so it is "not judged", and no
+mosaic specialist is trained. The extended sigma* values are not known yet.
+
+- **E5 targets.** The same four (size, type) pairs (16 and 28 px, digits and
+  name) for both operators. A pair is a target for an operator when its threshold
+  lies inside the extended grid. One specialist per target: A2's final checkpoint
+  for that operator, fine-tuned on `train` crops of exactly that setting
+  (Liberation Sans, png) at the threshold and at the next smaller grid value. E5
+  keeps its 8 GPU-hour total, split equally over the targets, at most 2 hours
+  each. No target means no training.
+- **E5 scoring.** 200 fresh held-out strings per target (sub-stream offset 12, seed
+  120000), at the threshold and the next smaller value. A0, the general A2 and
+  the specialist are scored on the same strings with alpha 0. Verdicts use the
+  cell rule.
+- **H12b. A specialist does not move the extended boundary much.** The specialist
+  turns the threshold cell leaky in at most a quarter of the targets (H12's "1 of
+  4"). Not judged with fewer than four targets; the numbers are reported anyway.
