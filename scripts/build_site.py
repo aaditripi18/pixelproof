@@ -67,8 +67,8 @@ def head(title: str, description: str) -> str:
 
 def nav(active: str) -> str:
     items = [("index.html", "Findings"), ("redact.html", "Redact an image"), (REPO_URL, "Code")]
-    links = "".join(f'<a href="{href}"{" aria-current=\"page\"" if href == active else ""}>{e(label)}</a>'
-                    for href, label in items)
+    current = ' aria-current="page"'  # outside the f-string: Python 3.10 and 3.11 allow no backslash inside one
+    links = "".join(f'<a href="{href}"{current if href == active else ""}>{e(label)}</a>' for href, label in items)
     return f"""<header class="top"><div class="wrap">
 <a class="brand" href="index.html">pixel<span>proof</span></a>
 <nav class="links" aria-label="Main">{links}<button class="theme-toggle" id="theme-toggle" type="button">Theme</button></nav>
