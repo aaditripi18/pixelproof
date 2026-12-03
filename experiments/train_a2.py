@@ -37,8 +37,16 @@ def draw_params(op: str, rng: np.random.Generator) -> tuple[float, int | None, i
     return param, jpeg, size, font_id, kind
 
 
-def make_sample(op: str, split: str, rng: np.random.Generator):
-    param, jpeg, size, font_id, kind = draw_params(op, rng)
+def draw_fixed(fixed: dict, rng: np.random.Generator) -> tuple[float, int | None, int, str, str]:
+    """E5: one (kind, size, font, jpeg) setting; `param` is one value or a list drawn from uniformly."""
+    ps = fixed["param"] if isinstance(fixed["param"], list) else [fixed["param"]]
+    return float(ps[rng.integers(len(ps))]), fixed["jpeg"], fixed["size"], fixed["font_id"], fixed["kind"]
+
+
+def make_sample(op: str, split: str, rng: np.random.Generator, fixed: dict | None = None):
+    """A training crop. `fixed` travels with the dataset, so every DataLoader worker draws from it whether the
+    workers are forked (Linux) or spawned (Windows, macOS)."""
+    param, jpeg, size, font_id, kind = draw_fixed(fixed, rng) if fixed else draw_params(op, rng)
     text = S.draw(kind, split, rng)
     s = R.draw_sample(text, kind, font_id, size, op, param, jpeg, rng)
     return L.preprocess(s.image()), text
@@ -64,21 +72,22 @@ try:
     class StreamDataset(_torch.utils.data.IterableDataset):
         """Endless training crops; each DataLoader worker draws from its own seeded stream."""
 
-        def __init__(self, op: str, seed: int):
-            self.op, self.seed = op, seed
+        def __init__(self, op: str, seed: int, fixed: dict | None = None):
+            self.op, self.seed, self.fixed = op, seed, fixed
 
         def __iter__(self):
             info = _torch.utils.data.get_worker_info()
             rng = np.random.default_rng([self.seed, info.id if info else 0])
             while True:
-                yield make_sample(self.op, "train", rng)
+                yield make_sample(self.op, "train", rng, self.fixed)
 except ImportError:  # torch is optional: generation helpers above work without it
     StreamDataset = None
 
 
-def dev_set(op: str, n: int = 2000, seed: int = 4242) -> list:
+def dev_set(op: str, n: int = 2000, seed: int = 4242, fixed: dict | None = None) -> list:
+    """The checkpoint is chosen on dev strings drawn like the training crops (an E5 specialist: its one setting)."""
     rng = np.random.default_rng(seed)
-    return [make_sample(op, "dev", rng) for _ in range(n)]
+    return [make_sample(op, "dev", rng, fixed) for _ in range(n)]
 
 
 def greedy(logp: np.ndarray) -> str:
@@ -126,20 +135,14 @@ def main(argv=None) -> None:
     out.mkdir(parents=True, exist_ok=True)
     device = "cuda" if torch.cuda.is_available() else "cpu"
     torch.manual_seed(a.seed)
-    if a.fixed:
-        fixed = json.loads(a.fixed)
-
-        def draw_fixed(op, rng):
-            ps = fixed["param"] if isinstance(fixed["param"], list) else [fixed["param"]]
-            return float(ps[rng.integers(len(ps))]), fixed["jpeg"], fixed["size"], fixed["font_id"], fixed["kind"]
-        globals()["draw_params"] = draw_fixed
+    fixed = json.loads(a.fixed) if a.fixed else None
     model = build = L.build_model().to(device)
     if a.init:
         state = torch.load(a.init, map_location=device, weights_only=True)
         model.load_state_dict({k: v.float() for k, v in state.items()})
     n_params = sum(p.numel() for p in build.parameters())
-    dev = dev_set(a.op, a.dev_n)
-    loader = torch.utils.data.DataLoader(StreamDataset(a.op, a.seed), batch_size=a.batch, collate_fn=collate,
+    dev = dev_set(a.op, a.dev_n, fixed=fixed)
+    loader = torch.utils.data.DataLoader(StreamDataset(a.op, a.seed, fixed), batch_size=a.batch, collate_fn=collate,
                                          num_workers=a.workers, persistent_workers=a.workers > 0,
                                          prefetch_factor=4 if a.workers else None)
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=1e-4)
@@ -166,7 +169,7 @@ def main(argv=None) -> None:
         step += 1
         if step % a.eval_every == 0:
             acc = evaluate(model, dev, device)
-            log.append({"step": step, "minutes": round((time.time() - t0) / 60, 1), "loss": float(loss),
+            log.append({"step": step, "minutes": round((time.time() - t0) / 60, 1), "loss": loss.item(),
                         "dev_greedy_char_acc": acc, "lr": lr})
             print(json.dumps(log[-1]), flush=True)
             if acc > best:

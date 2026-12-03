@@ -78,8 +78,43 @@ def test_fixed_setting_matches_what_training_reads():
     t = {"op": "blur", "size": 28, "kind": "name", "star": 24.0, "below": 16.0}
     f = json.loads(E.fixed(t))
     assert f == {"kind": "name", "size": 28, "font_id": "liberation_sans", "param": [24.0, 16.0], "jpeg": None}
-    src = Path(train_a2.__file__).read_text(encoding="utf-8")
-    assert all(f'fixed["{k}"]' in src for k in f)
+    import pickle
+    import numpy as np
+    rng = np.random.default_rng(0)
+    drawn = [train_a2.draw_fixed(f, rng) for _ in range(50)]
+    assert {d[0] for d in drawn} == {24.0, 16.0} and {d[1:] for d in drawn} == {(None, 28, "liberation_sans", "name")}
+    for _ in range(5):  # every crop is a name, whatever draw_params would have picked
+        x, text = train_a2.make_sample("blur", "train", rng, f)
+        assert S.split_of("name", text) == "train" and set(text) <= set(S.alphabet("name")) and not text.isdigit()
+    # Regression: the setting used to reach the workers through a patched module global, which spawned workers
+    # (Windows, macOS) never see; it now travels with the dataset object, which is what a worker unpickles.
+    if train_a2.StreamDataset is not None:
+        assert pickle.loads(pickle.dumps(train_a2.StreamDataset("blur", 0, f))).fixed == f
+
+
+def _kaggle_script():
+    spec = importlib.util.spec_from_file_location("kag_e5", ROOT / "scripts" / "kaggle.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+def test_handoff_writes_one_private_gpu_notebook_per_target_for_the_friend(tmp_path):
+    kag = _kaggle_script()
+    todo = [{"name": "a2-e5-blur-16-digits", "op": "blur", "size": 16, "kind": "digits", "star": 24.0, "below": 16.0},
+            {"name": "a2-e5-blur-28-name", "op": "blur", "size": 28, "kind": "name", "star": 32.0, "below": 24.0}]
+    dirs = kag.handoff("friend1", todo, E.minutes(len(todo)), "abc1234", root=tmp_path)
+    assert [d.name for d in dirs] == ["pixelproof-a2-e5-blur-16-digits", "pixelproof-a2-e5-blur-28-name"]
+    for d, t in zip(dirs, todo):
+        meta = json.loads((d / "kernel-metadata.json").read_text(encoding="utf-8"))
+        assert meta["id"] == f"friend1/{d.name}" and meta["is_private"] and meta["enable_gpu"]
+        assert meta["dataset_sources"] == [f"{kag.USER}/{kag.CODE}", f"{kag.USER}/{kag.WEIGHTS}"]
+        src = (d / "run.py").read_text(encoding="utf-8")
+        compile(src, "run.py", "exec")
+        assert "a2-blur-continued.pt" in src and '"PIXELPROOF_COMMIT": "abc1234"' in src
+        assert repr(E.fixed(t)) in src and "'--minutes', '120'" in src
+        # what `pull` stores is the file `score` looks for
+        assert E.MODELS / (d.name.removeprefix("pixelproof-") + ".pt") == E.MODELS / f"{t['name']}.pt"
 
 
 class _Stub:
