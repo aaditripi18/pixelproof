@@ -8,6 +8,12 @@
   bandit); the full matrix (3 OSes x Python 3.11-3.13) is started by hand before
   a release.
 - Fixed: `scripts/build_site.py` did not parse on Python 3.11 and older.
+- Fixed: an E5 specialist's one setting reached the training workers through a
+  patched module global, which spawned workers (Windows, macOS) never see; it now
+  travels with the dataset. Forked workers (Linux, Kaggle) behaved the same before.
+- E5 hand-off: `scripts/kaggle.py handoff FRIEND` writes one private GPU notebook
+  per E5 target for a friend's own Kaggle account, and `pull --owner` fetches it.
+  The weights dataset now also holds the continued A2 checkpoints E5 starts from.
 
 ## 0.1.0 (2026-11-23)
 

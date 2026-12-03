@@ -4,6 +4,8 @@
     python scripts/kaggle.py train mosaic --minutes 230     push code, start notebook pixelproof-a2-mosaic
     python scripts/kaggle.py status pixelproof-a2-mosaic
     python scripts/kaggle.py pull pixelproof-a2-mosaic      weights -> results/models/, log -> results/a2/, ledger line
+    python scripts/kaggle.py handoff FRIEND                 E5 notebooks for a friend to push from their own account
+    python scripts/kaggle.py pull NAME --owner FRIEND       a friend's finished notebook (shared with this account)
 
 Kaggle runs only committed code (push-code refuses a dirty tree), unpacked from `git archive`;
 the notebook records the commit (PIXELPROOF_COMMIT; there is no git on Kaggle) and installs this
@@ -30,6 +32,7 @@ ROOT = Path(__file__).resolve().parents[1]
 USER = os.environ.get("PIXELPROOF_KAGGLE_USER", "aadityae5545454")
 CODE = "pixelproof-code"
 WEIGHTS = "pixelproof-weights"
+HANDOFF = ROOT.parent / "pixelproof_handoff"
 PINS = [f"pillow=={version('pillow')}", f"numpy=={version('numpy')}"]
 
 
@@ -113,16 +116,22 @@ def push_weights(paths: list[str]) -> None:
     print(f"uploaded {USER}/{WEIGHTS}")
 
 
+def write_kernel(d: Path, owner: str, name: str, source: str, gpu: bool, weights: bool) -> None:
+    """run.py and kernel-metadata.json: a private notebook of `owner` reading this account's datasets."""
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "run.py").write_text(source, encoding="utf-8", newline="\n")
+    (d / "kernel-metadata.json").write_text(json.dumps({
+        "id": f"{owner}/{name}", "title": name, "code_file": "run.py", "language": "python",
+        "kernel_type": "script", "is_private": True, "enable_gpu": gpu, "enable_tpu": False,
+        "enable_internet": True, "dataset_sources": [f"{USER}/{CODE}"] + ([f"{USER}/{WEIGHTS}"] if weights else []),
+        "competition_sources": [], "kernel_sources": []}, indent=1), encoding="utf-8", newline="\n")
+
+
 def start(name: str, sha: str, train_args: str, init: str | None = None, source: str | None = None,
           gpu: bool = True) -> None:
     with tempfile.TemporaryDirectory() as d:
         d = Path(d)
-        (d / "run.py").write_text(source or notebook(sha, train_args, init), encoding="utf-8")
-        (d / "kernel-metadata.json").write_text(json.dumps({
-            "id": f"{USER}/{name}", "title": name, "code_file": "run.py", "language": "python",
-            "kernel_type": "script", "is_private": True, "enable_gpu": gpu, "enable_tpu": False,
-            "enable_internet": True, "dataset_sources": [f"{USER}/{CODE}"] + ([f"{USER}/{WEIGHTS}"] if init else []), "competition_sources": [],
-            "kernel_sources": []}), encoding="utf-8")
+        write_kernel(d, USER, name, source or notebook(sha, train_args, init), gpu, bool(init))
         r = kaggle("kernels", "push", "-p", str(d), check=False)
     reply = (r.stdout + r.stderr).strip()
     if r.returncode != 0:
@@ -245,11 +254,32 @@ def status(name: str) -> str:
     return out[-1] if out else ""
 
 
-def pull(name: str) -> None:
+def e5_train_args(t: dict, minutes: int) -> str:
+    """train_a2's arguments for an E5 target (see experiments.e5_specialist)."""
+    from experiments.e5_specialist import fixed
+    return ", ".join(repr(x) for x in ["--op", t["op"], "--minutes", str(minutes), "--fixed", fixed(t)])
+
+
+def e5_init(op: str) -> str:
+    """E5 fine-tunes the general model the maps were scored with (the continued checkpoint)."""
+    return f"a2-{op}-continued.pt"
+
+
+def handoff(friend: str, todo: list[dict], minutes: int, sha: str, root: Path = HANDOFF) -> list[Path]:
+    """One folder per E5 target under <root>/<friend>/: the friend pushes it from their own account."""
+    out = []
+    for t in todo:
+        d = root / friend / f"pixelproof-{t['name']}"
+        write_kernel(d, friend, d.name, notebook(sha, e5_train_args(t, minutes), e5_init(t["op"])), True, True)
+        out.append(d)
+    return out
+
+
+def pull(name: str, owner: str = USER) -> None:
     sys.path.insert(0, str(ROOT))
     from experiments import ledger
     with tempfile.TemporaryDirectory() as d:
-        kaggle("kernels", "output", f"{USER}/{name}", "-p", d, timeout=7200)
+        kaggle("kernels", "output", f"{owner}/{name}", "-p", d, timeout=7200)
         d = Path(d)
         logs = list(d.rglob("a2_*_train.json"))
         if not logs:
@@ -267,7 +297,7 @@ def pull(name: str) -> None:
             digest = hashlib.sha256(dest.read_bytes()).hexdigest()
             ledger.record(f"train_{tag}", {k: info[k] for k in ("op", "batch", "lr", "fixed", "init")},
                           {k: info[k] for k in ("steps", "params", "best_dev_greedy_char_acc", "device", "torch")},
-                          {"weights_sha256": digest, "kaggle_kernel": f"{USER}/{name}"},
+                          {"weights_sha256": digest, "kaggle_kernel": f"{owner}/{name}"},
                           git={"commit": info["commit"], "dirty": False, "where": "kaggle"})
             print(f"{tag}: {info['steps']} steps, best dev greedy char acc {info['best_dev_greedy_char_acc']:.4f}, "
                   f"weights {digest[:12]}")
@@ -302,8 +332,11 @@ def main(argv=None) -> None:
     rs.add_argument("--skip-shards", default=None, help="N:i,j,...: leave out cells of shards i/N still running")
     rs.add_argument("--skip-cells", default=None, help="comma-separated cells held by other running notebooks")
     rs.add_argument("--pieces", type=int, default=8)
-    for c in ("status", "pull"):
-        sub.add_parser(c).add_argument("name")
+    sub.add_parser("status").add_argument("name")
+    pl = sub.add_parser("pull")
+    pl.add_argument("name")
+    pl.add_argument("--owner", default=USER, help="the account that ran it (a friend's)")
+    sub.add_parser("handoff").add_argument("friend")
     a = ap.parse_args(argv)
     if a.cmd == "push-code":
         push_code()
@@ -333,8 +366,19 @@ def main(argv=None) -> None:
             queue(jobs)
     elif a.cmd == "status":
         print(status(a.name))
+    elif a.cmd == "handoff":
+        sys.path.insert(0, str(ROOT))
+        from experiments import e5_specialist, ledger
+        last = {line["experiment"]: line for line in ledger.read()}
+        if "e1" not in last or "e1b" not in last:
+            sys.exit("E1 and E1b need ledger lines first (run their final stages)")
+        todo = e5_specialist.targets(last["e1"], last["e1b"])
+        if not todo:
+            sys.exit("E5 has no targets: nothing to train")
+        for d in handoff(a.friend, todo, e5_specialist.minutes(len(todo)), push_code()):
+            print(f"wrote {d}")
     else:
-        pull(a.name)
+        pull(a.name, a.owner)
 
 
 if __name__ == "__main__":
