@@ -573,3 +573,33 @@ ran out. No experiment, rule or verdict is affected.
   `scripts/build_site.py` that those versions reject (fixed in `18c4673`). The
   run at `2592bd0` never started (usage limit). Two earlier failures (`8aad333`,
   `42e95fc`) came before `a06078a` was green.
+
+## Amendment 2026-12-05: E8 and H14, a specialist at every safe blur threshold (after E1b's final stage, before any E8 training)
+
+What had been seen when this was written: E1, E1b, E2b and E7 in full, with
+their verdicts, and E5's plan and ledger line (no targets). E2a's final stage was
+running; none of its verdicts had been seen. On the extended blur grid (sigma up
+to 32) five (size, type) rows have a threshold: hex at 12 px (sigma 32), 16 px
+(24), 20 px (24) and 28 px (32), and email at 12 px (32). Digits stay partial and
+names leaky up to sigma 32 at every size, so none of E5's four pairs is a target.
+No mosaic row has one. The general A2 was trained on sigma up to 13 only, so
+these "safe" verdicts rest on an attacker that never saw that much blur. E8 asks
+whether they survive one that has.
+
+- **E8 targets.** Every (size, type) row of the extended blur grid with a
+  threshold, all of them, chosen by rule rather than by result: the five above.
+  One specialist per target, exactly as E5: A2's final blur checkpoint fine-tuned
+  on `train` crops of that one setting (Liberation Sans, png) at the threshold and
+  at the next smaller grid value, its checkpoint chosen on `dev` crops of the same
+  setting. 2 GPU-hours of training per target (10 in all), the E5 cap. The
+  notebooks may run on another person's Kaggle account; the code version, the
+  starting checkpoint's hash and the setting are fixed in the notebook and
+  checked again when the weights come back.
+- **E8 scoring.** 200 fresh held-out strings per target (sub-stream offset 13,
+  seed 130000: new strings, not E5's), at the threshold and the next smaller
+  value. A0, the general A2 and the specialist are scored on the same strings
+  with alpha 0. Verdicts use the cell rule.
+- **H14. The extended blur thresholds survive a specialist.** The specialist
+  leaves the threshold cell safe in at least 4 of the 5 targets and turns none of
+  them leaky. A target the specialist turns partial or leaky is reported with both
+  scored values; nothing is dropped.
