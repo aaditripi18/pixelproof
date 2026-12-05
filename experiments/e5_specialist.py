@@ -68,17 +68,18 @@ def minutes(n_targets: int) -> int:
     return min(MAX_MINUTES, TOTAL_MINUTES // n_targets) if n_targets else 0
 
 
-def score_target(t: dict, specialist, general, n: int = N) -> list[dict]:
-    """A0, the general A2 and the specialist on the same fresh strings, at the threshold and the value below it."""
+def score_target(t: dict, specialist, general, n: int = N, offset: int = OFFSET, seed: int = SEED) -> list[dict]:
+    """A0, the general A2 and the specialist on the same fresh strings, at the threshold and the value below it
+    (E8 passes its own offset and seed)."""
     rows = []
     for p in params(t):
         cell = Cell(t["kind"], t["op"], int(p) if t["op"] == "mosaic" else p, t["size"])
-        smp = samples(cell, "heldout", n, SEED, offset=OFFSET)
+        smp = samples(cell, "heldout", n, seed, offset=offset)
         texts, images = [s.text for s in smp], [s.image() for s in smp]
-        a0 = run_a0(cell, smp, SEED)
+        a0 = run_a0(cell, smp, seed)
         row = {"param": p, "strings_sha256": ledger.sha256_strings(texts), "a0": a0}
         for name, model in (("general", general), ("specialist", specialist)):
-            sc = M.score(model.run_batch(images, t["kind"], seed=SEED), texts)
+            sc = M.score(model.run_batch(images, t["kind"], seed=seed), texts)
             row[name] = {**sc, **M.cell_verdict(sc, a0)}
         rows.append(row)
     return rows

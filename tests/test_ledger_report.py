@@ -36,7 +36,7 @@ def test_report_is_deterministic_and_lists_every_hypothesis(tmp_path, monkeypatc
     assert first == ((tmp_path / "RESULTS.md").read_bytes(), (tmp_path / "data.json").read_bytes())
     data = json.loads(first[1])
     assert [h["id"] for h in data["hypotheses"]] == ["H1", "H2", "H3", "H3b", "H4", "H4b", "H5", "H6", "H7", "H8",
-                                                     "H9", "H9b", "H10", "H11", "H11b", "H12", "H12b", "H13"]
+                                                     "H9", "H9b", "H10", "H11", "H11b", "H12", "H12b", "H13", "H14"]
     assert "| e0a |" in first[0].decode()
 
 

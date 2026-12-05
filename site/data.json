@@ -16,7 +16,7 @@
    "verdict": "not judged"
   },
   {
-   "evidence": "its experiment has no ledger line yet",
+   "evidence": "digits: b* inside the extended grid at 0 sizes (needs 3); hex: b* inside the extended grid at 0 sizes (needs 3); email: b* inside the extended grid at 0 sizes (needs 3); name: b* inside the extended grid at 0 sizes (needs 3) -- only 0 types have 3 sizes with b* in the extended grid (rule needs 3)",
    "id": "H3b",
    "verdict": "not judged"
   },
@@ -26,9 +26,9 @@
    "verdict": "not supported"
   },
   {
-   "evidence": "its experiment has no ledger line yet",
+   "evidence": "b*(digits) vs b*(hex): 12px > 64 vs > 64, 16px > 64 vs > 64, 20px > 64 vs > 64, 28px > 64 vs > 64; digits larger at 0 of 4 sizes (rule: >= 3, ties against)",
    "id": "H4b",
-   "verdict": "not judged"
+   "verdict": "not supported"
   },
   {
    "evidence": "blur at matched variance >= mosaic (best attack) in 121 of 128 pairs (94.5%; rule >= 75%)",
@@ -41,9 +41,9 @@
    "verdict": "supported"
   },
   {
-   "evidence": "its experiment has no ledger line yet",
+   "evidence": "A2 lift on the held-out fonts 0.505 vs dev fonts 0.539 over 26 settings: 93.8% retained (rule >= 70%)",
    "id": "H7",
-   "verdict": "not judged"
+   "verdict": "supported"
   },
   {
    "evidence": "share of single-character substitutions that change the mosaic: 4 px 100.0%, 6 px 100.0%, 8 px 100.0%, 10 px 99.9%, 12 px 99.7%, 16 px 99.1%, 20 px 98.1%, 24 px 97.1% (rule: >= 90% at every block size)",
@@ -76,18 +76,23 @@
    "verdict": "not supported"
   },
   {
-   "evidence": "its experiment has no ledger line yet",
+   "evidence": "no pair has a safe block size inside the grid",
    "id": "H12",
    "verdict": "not judged"
   },
   {
-   "evidence": "its experiment has no ledger line yet",
+   "evidence": "the specialist turned the threshold cell leaky in 0 of 0 targets on the extended grid (rule needs at least 4 targets)",
    "id": "H12b",
    "verdict": "not judged"
   },
   {
-   "evidence": "its experiment has no ledger line yet",
+   "evidence": "GIMP 3 (GEGL) Pixelize (mosaic 16, looked up at 16): leaky; GIMP 3 (GEGL) Gaussian Blur (blur 1.5, looked up at 1.5): leaky; ksnip (kImageAnnotator) Pixelate (mosaic 20, looked up at 20): leaky; Shutter Pixelize (mosaic 10, looked up at 10): leaky; ShareX (new editor) Blur (blur 30, looked up at 24): partial (digits at 16 px; rule: supported if at least one mapped default is leaky)",
    "id": "H13",
+   "verdict": "supported"
+  },
+  {
+   "evidence": "its experiment has no ledger line yet",
+   "id": "H14",
    "verdict": "not judged"
   }
  ],
@@ -2675,6 +2680,14 @@
    "experiment": "e1"
   },
   {
+   "commit": "116034c",
+   "experiment": "e1b"
+  },
+  {
+   "commit": "192c352",
+   "experiment": "e2a"
+  },
+  {
    "commit": "7220653",
    "experiment": "e2b"
   },
@@ -2691,8 +2704,16 @@
    "experiment": "e4b"
   },
   {
+   "commit": "116034c",
+   "experiment": "e5_specialist"
+  },
+  {
    "commit": "a06078a",
    "experiment": "e6_length"
+  },
+  {
+   "commit": "116034c",
+   "experiment": "e7_tools"
   },
   {
    "commit": "cca66ce",
@@ -2709,6 +2730,118 @@
   {
    "commit": "58b6f2c",
    "experiment": "train_a2-mosaic-continued"
+  }
+ ],
+ "tools": [
+  {
+   "feature": "Pixelize",
+   "grid_value": 16,
+   "how": "block mean on a regular grid, 16 x 16 px",
+   "op": "mosaic",
+   "reason": "",
+   "source": "github.com/GNOME/gegl @ 8de190fde79d57842aa325f50ca0895f309cdd49, operations/common/pixelize.c:35,43",
+   "summary": "leaky",
+   "tool": "GIMP 3 (GEGL)",
+   "value": 16
+  },
+  {
+   "feature": "Gaussian Blur",
+   "grid_value": 1.5,
+   "how": "Gaussian, std-dev 1.5 px",
+   "op": "blur",
+   "reason": "",
+   "source": "github.com/GNOME/gegl @ 8de190fde79d57842aa325f50ca0895f309cdd49, operations/common/gaussian-blur.c:36,44",
+   "summary": "leaky",
+   "tool": "GIMP 3 (GEGL)",
+   "value": 1.5
+  },
+  {
+   "feature": "Pixelate",
+   "grid_value": 20,
+   "how": "area-average downscale to width x 0.5 / factor, factor 10: blocks of about 20 px",
+   "op": "mosaic",
+   "reason": "",
+   "source": "github.com/ksnip/kImageAnnotator @ ba5692e5c921026b7cf4052657744c6ab08a528d, src/backend/Config.cpp:669-671; src/annotations/items/AnnotationPixelate.cpp:45-49",
+   "summary": "leaky",
+   "tool": "ksnip (kImageAnnotator)",
+   "value": 20
+  },
+  {
+   "feature": "Pixelize",
+   "grid_value": 10,
+   "how": "GdkPixbuf 'tiles' downscale x 0.1 (block mean): 10 px blocks",
+   "op": "mosaic",
+   "reason": "",
+   "source": "github.com/shutter-project/shutter @ cb78390f546e7ad93690ab64a8afb72a66e6128c, share/shutter/resources/modules/Shutter/Draw/DrawingTool.pm:2564-2569",
+   "summary": "leaky",
+   "tool": "Shutter",
+   "value": 10
+  },
+  {
+   "feature": "Blur",
+   "grid_value": 24,
+   "how": "Skia Gaussian blur, sigma 30 px",
+   "op": "blur",
+   "reason": "",
+   "source": "github.com/ShareX/ShareX @ 49ae7b19b2967cd02c7b29f9bd27e81a2e881e1f, ShareX.ImageEditor/Integration/ImageEditorOptions.cs:187; Core/Annotations/Effects/BlurAnnotation.cs:47,82; Presentation/Controllers/EditorInputController.cs:449",
+   "summary": "partial",
+   "tool": "ShareX (new editor)",
+   "value": 30
+  },
+  {
+   "feature": "Pixelate",
+   "grid_value": null,
+   "how": "bilinear downscale by 20 without mipmaps, then nearest upscale",
+   "op": null,
+   "reason": "samples a few pixels per block instead of their mean: another operator",
+   "source": "github.com/ShareX/ShareX @ 49ae7b19b2967cd02c7b29f9bd27e81a2e881e1f, ShareX.ImageEditor/Integration/ImageEditorOptions.cs:188; Core/Annotations/Effects/PixelateAnnotation.cs:47-59",
+   "summary": null,
+   "tool": "ShareX (new editor)",
+   "value": 20
+  },
+  {
+   "feature": "Pixelize (default obfuscation)",
+   "grid_value": null,
+   "how": "blocks of 5 px whose edges are jittered at random by up to a third of the size",
+   "op": null,
+   "reason": "randomised block grid, not a regular one",
+   "source": "github.com/greenshot/greenshot @ 2c1d38a3258ca71b063024ab2e6f5f4cbd43fa18, src/Greenshot.Editor/Drawing/Filters/PixelizationFilter.cs:43,120-128",
+   "summary": null,
+   "tool": "Greenshot",
+   "value": 5
+  },
+  {
+   "feature": "Blur",
+   "grid_value": null,
+   "how": "box blur run twice, radius 6, plus a noise pattern",
+   "op": null,
+   "reason": "box blur with noise, not a Gaussian",
+   "source": "github.com/greenshot/greenshot @ 2c1d38a3258ca71b063024ab2e6f5f4cbd43fa18, src/Greenshot.Editor/Drawing/Filters/BlurFilter.cs:44,47,66",
+   "summary": null,
+   "tool": "Greenshot",
+   "value": 6
+  },
+  {
+   "feature": "Blur",
+   "grid_value": null,
+   "how": "Qt exponential blur, alpha = |radius - 21| with radius 10",
+   "op": null,
+   "reason": "exponential (recursive) blur, not a Gaussian",
+   "source": "github.com/ksnip/kImageAnnotator @ ba5692e5c921026b7cf4052657744c6ab08a528d, src/annotations/misc/ImageBlurrer.cpp:29-31,108-110",
+   "summary": null,
+   "tool": "ksnip (kImageAnnotator)",
+   "value": 10
+  },
+  {
+   "feature": "Pixelate",
+   "grid_value": null,
+   "how": "fills the box with colours sampled from the selection's fringe; the inside is never read",
+   "op": null,
+   "reason": "uses no pixel inside the box: safe by construction (not tested)",
+   "source": "github.com/flameshot-org/flameshot @ dcc3bd3175495e04832c4aac0868f1dd15aba2ca, src/tools/pixelate/pixelatetool.cpp:58-60,65,104; src/utils/confighandler.cpp:122,141",
+   "summary": null,
+   "tool": "Flameshot",
+   "value": null
   }
  ]
 }

@@ -4,7 +4,7 @@ Never edit RESULTS.md or data.json by hand: rerun this script. Running it twice 
 output (tested), so a regenerated tree has no diff. Every hypothesis verdict is computed here, by the
 decision rule PLAN.md fixed before the run (H1-H12, H11b and H9b from the amendments of 2026-11-23 and
 2026-11-24, H13, H3b and H4b from those of 2026-11-29,
-H12b from that of 2026-12-01).
+H12b from that of 2026-12-01, H14 from that of 2026-12-05).
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ from pixelproof import metrics as M  # noqa: E402
 LEDGER = ROOT / "results" / "ledger.jsonl"
 OUT = ROOT / "docs" / "RESULTS.md"
 SITE_DATA = ROOT / "site" / "data.json"
-IDS = ["H1", "H2", "H3", "H3b", "H4", "H4b", "H5", "H6", "H7", "H8", "H9", "H9b", "H10", "H11", "H11b", "H12", "H12b", "H13"]
+IDS = ["H1", "H2", "H3", "H3b", "H4", "H4b", "H5", "H6", "H7", "H8", "H9", "H9b", "H10", "H11", "H11b", "H12", "H12b", "H13", "H14"]
 NOT_RUN = "its experiment has no ledger line yet"
 
 
@@ -318,8 +318,22 @@ def h13(runs):
                          f" ({row}; rule: supported if at least one mapped default is leaky)")
 
 
+def h14(runs):
+    e8 = runs.get("e8_specialist")
+    if not e8:
+        return None, NOT_RUN
+    ts = e8["results"]["targets"]
+    if not ts:
+        return None, "no row of the extended blur grid has a threshold"
+    safe = sum(t["specialist_verdict"] == "safe" for t in ts)
+    leaky = sum(t["specialist_verdict"] == "leaky" for t in ts)
+    detail = "; ".join(f"{t['size']}px {t['kind']} at sigma {t['star']:g}: {t['specialist_verdict']}" for t in ts)
+    return (len(ts) >= 5 and safe >= 4 and leaky == 0,
+            f"{detail} -- safe in {safe} of {len(ts)}, leaky in {leaky} (rule: safe in at least 4 of 5, leaky in none)")
+
+
 RULES = {"H1": h1, "H2": h2, "H3": h3, "H3b": h3b, "H4": h4, "H4b": h4b, "H5": h5, "H6": h6, "H7": h7, "H8": h8, "H9": h9, "H9b": h9b, "H10": h10,
-         "H11": h11, "H11b": h11b, "H12": h12, "H12b": h12b, "H13": h13}
+         "H11": h11, "H11b": h11b, "H12": h12, "H12b": h12b, "H13": h13, "H14": h14}
 
 
 def hypotheses(runs: dict) -> list[dict]:
@@ -397,6 +411,18 @@ def results_md(runs: dict) -> str:
         for t in e7["results"]["tools"]:
             on = f"{t['op']} {t['grid_value']:g}" if t["op"] else "no: " + t["reason"]
             L.append(f"| {t['tool']} | {t['feature']} | {t['how']} | {on} | {t.get('summary', '-')} | {t['source']} |")
+    e8 = runs.get("e8_specialist")
+    if e8:
+        L += ["", "## E8: a specialist at every safe blur threshold", "",
+              f"Each target: the general blur A2 fine-tuned on that one setting; 200 fresh held-out strings at the "
+              f"threshold and the next smaller sigma, scored by A0, the general A2 and the specialist ({src(e8)}). "
+              "Character accuracy and verdict.", "",
+              "| Size, type | Sigma | A0 | General A2 | Specialist |", "|---|---|---|---|---|"]
+        for t in e8["results"]["targets"]:
+            for r in t["rows"]:
+                L.append(f"| {t['size']}px {t['kind']} | {r['param']:g}{' (threshold)' if r['param'] == t['star'] else ''} | "
+                         f"{r['a0']['char_acc']:.3f} | {r['general']['char_acc']:.3f} {r['general']['verdict']} | "
+                         f"{r['specialist']['char_acc']:.3f} {r['specialist']['verdict']} |")
     L += ["", "## Runs", ""]
     if runs:
         L += ["| Experiment | Commit | Time (UTC) |", "|---|---|---|"]

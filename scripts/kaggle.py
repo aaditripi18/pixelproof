@@ -4,7 +4,7 @@
     python scripts/kaggle.py train mosaic --minutes 230     push code, start notebook pixelproof-a2-mosaic
     python scripts/kaggle.py status pixelproof-a2-mosaic
     python scripts/kaggle.py pull pixelproof-a2-mosaic      weights -> results/models/, log -> results/a2/, ledger line
-    python scripts/kaggle.py handoff FRIEND                 E5 notebooks for a friend to push from their own account
+    python scripts/kaggle.py handoff FRIEND [--exp e5|e8]   specialist notebooks for a friend's own account
     python scripts/kaggle.py pull NAME --owner FRIEND       a friend's finished notebook (shared with this account)
 
 Kaggle runs only committed code (push-code refuses a dirty tree), unpacked from `git archive`;
@@ -336,7 +336,9 @@ def main(argv=None) -> None:
     pl = sub.add_parser("pull")
     pl.add_argument("name")
     pl.add_argument("--owner", default=USER, help="the account that ran it (a friend's)")
-    sub.add_parser("handoff").add_argument("friend")
+    ho = sub.add_parser("handoff")
+    ho.add_argument("friend")
+    ho.add_argument("--exp", choices=("e5", "e8"), default="e8")
     a = ap.parse_args(argv)
     if a.cmd == "push-code":
         push_code()
@@ -368,14 +370,16 @@ def main(argv=None) -> None:
         print(status(a.name))
     elif a.cmd == "handoff":
         sys.path.insert(0, str(ROOT))
-        from experiments import e5_specialist, ledger
+        from experiments import e5_specialist, e8_specialist, ledger
         last = {line["experiment"]: line for line in ledger.read()}
         if "e1" not in last or "e1b" not in last:
             sys.exit("E1 and E1b need ledger lines first (run their final stages)")
-        todo = e5_specialist.targets(last["e1"], last["e1b"])
+        mod = e5_specialist if a.exp == "e5" else e8_specialist
+        todo = mod.targets(last["e1"], last["e1b"])
         if not todo:
-            sys.exit("E5 has no targets: nothing to train")
-        for d in handoff(a.friend, todo, e5_specialist.minutes(len(todo)), push_code()):
+            sys.exit(f"{a.exp.upper()} has no targets: nothing to train")
+        minutes = e5_specialist.minutes(len(todo)) if a.exp == "e5" else e8_specialist.MINUTES
+        for d in handoff(a.friend, todo, minutes, push_code()):
             print(f"wrote {d}")
     else:
         pull(a.name, a.owner)
