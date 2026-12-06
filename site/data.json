@@ -91,9 +91,9 @@
    "verdict": "supported"
   },
   {
-   "evidence": "its experiment has no ledger line yet",
+   "evidence": "12px hex at sigma 32: partial; 12px email at sigma 32: leaky; 16px hex at sigma 24: leaky; 20px hex at sigma 24: partial; 28px hex at sigma 32: partial -- safe in 0 of 5, leaky in 2 (rule: safe in at least 4 of 5, leaky in none)",
    "id": "H14",
-   "verdict": "not judged"
+   "verdict": "not supported"
   }
  ],
  "map": [
@@ -2716,12 +2716,36 @@
    "experiment": "e7_tools"
   },
   {
+   "commit": "aa00b7a",
+   "experiment": "e8_specialist"
+  },
+  {
    "commit": "cca66ce",
    "experiment": "train_a2-blur"
   },
   {
    "commit": "12c1c9d",
    "experiment": "train_a2-blur-continued"
+  },
+  {
+   "commit": "d76cc84",
+   "experiment": "train_a2-e8-blur-12-email"
+  },
+  {
+   "commit": "d76cc84",
+   "experiment": "train_a2-e8-blur-12-hex"
+  },
+  {
+   "commit": "d76cc84",
+   "experiment": "train_a2-e8-blur-16-hex"
+  },
+  {
+   "commit": "d76cc84",
+   "experiment": "train_a2-e8-blur-20-hex"
+  },
+  {
+   "commit": "d76cc84",
+   "experiment": "train_a2-e8-blur-28-hex"
   },
   {
    "commit": "cca66ce",

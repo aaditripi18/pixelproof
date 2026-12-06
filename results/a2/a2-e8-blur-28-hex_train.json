@@ -1,0 +1,49 @@
+{
+ "op": "blur",
+ "commit": "d76cc84",
+ "steps": 9954,
+ "batch": 128,
+ "lr": 0.001,
+ "params": 6395651,
+ "best_dev_greedy_char_acc": 0.33453125,
+ "device": "cuda",
+ "torch": "2.11.0+cu130",
+ "fixed": "{\"kind\": \"hex\", \"size\": 28, \"font_id\": \"liberation_sans\", \"param\": [32.0, 24.0], \"jpeg\": null}",
+ "init": true,
+ "log": [
+  {
+   "step": 2000,
+   "minutes": 24.4,
+   "loss": 2.251051425933838,
+   "dev_greedy_char_acc": 0.279984375,
+   "lr": 0.0009019174195790671
+  },
+  {
+   "step": 4000,
+   "minutes": 48.6,
+   "loss": 2.136713981628418,
+   "dev_greedy_char_acc": 0.30565625,
+   "lr": 0.0006478811862524733
+  },
+  {
+   "step": 6000,
+   "minutes": 72.8,
+   "loss": 2.103616952896118,
+   "dev_greedy_char_acc": 0.3220625,
+   "lr": 0.00033640247953445665
+  },
+  {
+   "step": 8000,
+   "minutes": 96.7,
+   "loss": 2.0514965057373047,
+   "dev_greedy_char_acc": 0.331109375,
+   "lr": 9.023616704614179e-05
+  },
+  {
+   "step": 9954,
+   "minutes": 120.1,
+   "dev_greedy_char_acc": 0.33453125,
+   "final": true
+  }
+ ]
+}

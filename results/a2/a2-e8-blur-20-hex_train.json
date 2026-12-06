@@ -1,0 +1,98 @@
+{
+ "op": "blur",
+ "commit": "d76cc84",
+ "steps": 23294,
+ "batch": 128,
+ "lr": 0.001,
+ "params": 6395651,
+ "best_dev_greedy_char_acc": 0.34484375,
+ "device": "cuda",
+ "torch": "2.11.0+cu130",
+ "fixed": "{\"kind\": \"hex\", \"size\": 20, \"font_id\": \"liberation_sans\", \"param\": [24.0, 16.0], \"jpeg\": null}",
+ "init": true,
+ "log": [
+  {
+   "step": 2000,
+   "minutes": 10.7,
+   "loss": 2.232126235961914,
+   "dev_greedy_char_acc": 0.29653125,
+   "lr": 0.0009807515270079078
+  },
+  {
+   "step": 4000,
+   "minutes": 21.1,
+   "loss": 2.1748578548431396,
+   "dev_greedy_char_acc": 0.308171875,
+   "lr": 0.0009258190413689753
+  },
+  {
+   "step": 6000,
+   "minutes": 31.5,
+   "loss": 2.1690688133239746,
+   "dev_greedy_char_acc": 0.317765625,
+   "lr": 0.0008394338666027845
+  },
+  {
+   "step": 8000,
+   "minutes": 42.0,
+   "loss": 2.182832956314087,
+   "dev_greedy_char_acc": 0.311109375,
+   "lr": 0.0007279247260462094
+  },
+  {
+   "step": 10000,
+   "minutes": 52.4,
+   "loss": 2.179908275604248,
+   "dev_greedy_char_acc": 0.32009375,
+   "lr": 0.0006000029043947429
+  },
+  {
+   "step": 12000,
+   "minutes": 62.7,
+   "loss": 2.183238983154297,
+   "dev_greedy_char_acc": 0.317640625,
+   "lr": 0.0004653974563036199
+  },
+  {
+   "step": 14000,
+   "minutes": 72.9,
+   "loss": 2.1663825511932373,
+   "dev_greedy_char_acc": 0.321609375,
+   "lr": 0.0003352503867940412
+  },
+  {
+   "step": 16000,
+   "minutes": 83.0,
+   "loss": 2.104109525680542,
+   "dev_greedy_char_acc": 0.327890625,
+   "lr": 0.00021727453951257114
+  },
+  {
+   "step": 18000,
+   "minutes": 93.1,
+   "loss": 2.1373441219329834,
+   "dev_greedy_char_acc": 0.329796875,
+   "lr": 0.0001193065695710846
+  },
+  {
+   "step": 20000,
+   "minutes": 103.3,
+   "loss": 2.0657098293304443,
+   "dev_greedy_char_acc": 0.343546875,
+   "lr": 4.747585243343927e-05
+  },
+  {
+   "step": 22000,
+   "minutes": 113.4,
+   "loss": 2.0167620182037354,
+   "dev_greedy_char_acc": 0.3439375,
+   "lr": 7.464886045789599e-06
+  },
+  {
+   "step": 23294,
+   "minutes": 120.0,
+   "dev_greedy_char_acc": 0.34484375,
+   "final": true
+  }
+ ]
+}
