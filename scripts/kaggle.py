@@ -275,6 +275,11 @@ def handoff(friend: str, todo: list[dict], minutes: int, sha: str, root: Path = 
     return out
 
 
+def public_owner(owner: str) -> str:
+    """The ledger is public: it names the project's own Kaggle account, and records any other account as "friend"."""
+    return owner if owner == USER else "friend"
+
+
 def pull(name: str, owner: str = USER) -> None:
     sys.path.insert(0, str(ROOT))
     from experiments import ledger
@@ -297,7 +302,7 @@ def pull(name: str, owner: str = USER) -> None:
             digest = hashlib.sha256(dest.read_bytes()).hexdigest()
             ledger.record(f"train_{tag}", {k: info[k] for k in ("op", "batch", "lr", "fixed", "init")},
                           {k: info[k] for k in ("steps", "params", "best_dev_greedy_char_acc", "device", "torch")},
-                          {"weights_sha256": digest, "kaggle_kernel": f"{owner}/{name}"},
+                          {"weights_sha256": digest, "kaggle_kernel": f"{public_owner(owner)}/{name}"},
                           git={"commit": info["commit"], "dirty": False, "where": "kaggle"})
             print(f"{tag}: {info['steps']} steps, best dev greedy char acc {info['best_dev_greedy_char_acc']:.4f}, "
                   f"weights {digest[:12]}")

@@ -87,3 +87,13 @@ def test_handoff_for_e8_writes_five_two_hour_notebooks(tmp_path):
         src = (d / "run.py").read_text(encoding="utf-8")
         assert meta["id"] == f"friend2/{d.name}" and meta["enable_gpu"] and meta["is_private"]
         assert "a2-blur-continued.pt" in src and "'--minutes', '120'" in src
+
+
+def test_the_ledger_never_names_a_friends_kaggle_account():
+    spec = importlib.util.spec_from_file_location("kag_owner", ROOT / "scripts" / "kaggle.py")
+    kag = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(kag)
+    assert kag.public_owner(kag.USER) == kag.USER and kag.public_owner("someone-else") == "friend"
+    ledger = (ROOT / "results" / "ledger.jsonl").read_text(encoding="utf-8")
+    owners = {k.split("/")[0] for k in __import__("re").findall(r'"kaggle_kernel": "([^"]+)"', ledger)}
+    assert owners <= {kag.USER, "friend"}
