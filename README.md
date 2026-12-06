@@ -1,5 +1,6 @@
 # pixelproof
-n**Live site and in-browser redactor: https://pixelproof-taupe.vercel.app**
+
+**Live site and in-browser redactor: https://pixelproof-taupe.vercel.app**
 
 People "redact" card numbers, keys, emails and names in screenshots by
 pixelating or blurring them. Both operations are deterministic, so the text can
