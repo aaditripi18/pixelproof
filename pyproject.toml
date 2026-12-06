@@ -20,6 +20,7 @@ classifiers = [
 dependencies = ["numpy", "pillow>=13.0", "pypdfium2"]
 
 [project.urls]
+Homepage = "https://pixelproof-taupe.vercel.app"
 Source = "https://github.com/aaditripi18/pixelproof"
 
 [project.optional-dependencies]
