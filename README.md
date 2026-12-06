@@ -2,8 +2,8 @@
 
 **Live site and in-browser redactor: https://pixelproof-taupe.vercel.app**
 
-People "redact" card numbers, keys, emails and names in screenshots by
-pixelating or blurring them. Both operations are deterministic, so the text can
+A personal AI/ML project. People "redact" card numbers, keys, emails and names
+in screenshots by pixelating or blurring them. Both operations are deterministic, so the text can
 often be read back. pixelproof measures **when**, with a search attack and a
 learned attack on every setting, and ships a redactor that uses a solid fill and
 checks its own output.
@@ -96,41 +96,10 @@ from what the ledger gives. The trained models are attached to the release.
 | `results/ledger.jsonl` | every recorded run |
 | `site/` | the static site and the browser redactor (`site/engine/redact.js`, tested equal to the Python redactor) |
 
-## Prior work
+## Credits
 
-The attacks are not new. pixelproof adds a pre-registered map across every
-setting for a learned and a search attack, the defaults of real tools placed on
-it, a specialist test of every point where it looked safe, and a redactor whose
-definition of safe is written down and tested.
-
-- S. Hill, Z. Zhou, L. Saul, H. Shacham. *On the (In)effectiveness of Mosaicing
-  and Blurring as Tools for Document Redaction.* Proceedings on Privacy Enhancing
-  Technologies 2016(4):403-417. doi:10.1515/popets-2016-0047
-- R. McPherson, R. Shokri, V. Shmatikov. *Defeating Image Obfuscation with Deep
-  Learning.* arXiv:1609.00408, 2016.
-- S. Mellema. *Depix* (2020). https://github.com/spipm/Depixelization_poc
-- D. Petro, Bishop Fox. *Unredacter* (2022).
-  https://bishopfox.com/blog/unredacter-tool-never-pixelation
-- V. Garske, A. Noack. *Recovering information from pixelized credentials.* GI
-  Sicherheit 2022, pp. 129-141.
-- V. Garske, A. Noack. *Revisiting the privacy of censored credentials.*
-  INFORMATIK 2022.
-- T. Trippe, M. Genzel, J. Macdonald, M. März. *Let's Enhance: A Deep Learning
-  Approach to Extreme Deblurring of Text Images.* Inverse Problems and Imaging
-  17(5), 2023. arXiv:2211.10103
-- M. Bland, A. Iyer, K. Levchenko. *Story Beyond the Eye: Glyph Positions Break
-  PDF Text Redaction.* Proceedings on Privacy Enhancing Technologies 2023.
-  arXiv:2206.02285
-- F. Bräunlein, Positive Security. *Recovering redacted information from
-  pixelated videos* (2022). https://positive.security/blog/video-depixelation
-- M. Beltrame et al. *RedactBuster: Entity Type Recognition from Redacted
-  Documents.* arXiv:2404.12991, 2024.
-- H. Zhai, S. Wang, P. Naghavi, Q. Hao, G. Wang. *Restoring Gaussian Blurred
-  Face Images for Deanonymization Attacks.* arXiv:2506.12344, 2025 (faces, with
-  a diffusion model: blur reversal outside text).
-
-Prior work was re-checked on 2026-12-06 (arXiv and web searches); they found no
-2025-26 paper that maps text redaction settings or tests a redactor this way.
+The two attacks follow ideas shown before in Depix, Unredacter and earlier
+academic work on reversing pixelation and blur; PLAN.md lists the sources.
 
 ## Licence
 

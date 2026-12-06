@@ -34,29 +34,6 @@ KINDS = ("digits", "hex", "email", "name")
 KIND_NAMES = {"digits": "card-like digits", "hex": "hex keys", "email": "emails", "name": "names"}
 OPS = {"mosaic": ("Mosaic", "block", "px"), "blur": ("Gaussian blur", "sigma", "px")}
 
-PRIOR = [
-    ("Hill, Zhou, Saul, Shacham", "On the (In)effectiveness of Mosaicing and Blurring as Tools for Document Redaction",
-     "PoPETs 2016(4):403-417", "https://petsymposium.org/popets/2016/popets-2016-0047.php"),
-    ("McPherson, Shokri, Shmatikov", "Defeating Image Obfuscation with Deep Learning", "arXiv:1609.00408, 2016",
-     "https://arxiv.org/abs/1609.00408"),
-    ("Mellema", "Depix", "2020", "https://github.com/spipm/Depixelization_poc"),
-    ("Petro (Bishop Fox)", "Unredacter", "2022", "https://bishopfox.com/blog/unredacter-tool-never-pixelation"),
-    ("Garske, Noack", "Recovering information from pixelized credentials", "GI Sicherheit 2022",
-     "https://dl.gi.de/items/d8861544-22ae-4058-9fd9-f0a3bd8c7cb0"),
-    ("Garske, Noack", "Revisiting the privacy of censored credentials", "INFORMATIK 2022",
-     "https://dl.gi.de/items/2d29272a-dcee-4911-9b17-c14b9326e1af"),
-    ("Trippe, Genzel, Macdonald, März", "Let's Enhance: A Deep Learning Approach to Extreme Deblurring of Text Images",
-     "Inverse Problems and Imaging 17(5), 2023", "https://arxiv.org/abs/2211.10103"),
-    ("Bland, Iyer, Levchenko", "Story Beyond the Eye: Glyph Positions Break PDF Text Redaction", "PoPETs 2023",
-     "https://petsymposium.org/popets/2023/popets-2023-0069.php"),
-    ("Bräunlein (Positive Security)", "Recovering redacted information from pixelated videos", "2022",
-     "https://positive.security/blog/video-depixelation"),
-    ("Beltrame et al.", "RedactBuster: Entity Type Recognition from Redacted Documents", "arXiv:2404.12991, 2024",
-     "https://arxiv.org/abs/2404.12991"),
-    ("Zhai, Wang, Naghavi, Hao, Wang", "Restoring Gaussian Blurred Face Images for Deanonymization Attacks",
-     "arXiv:2506.12344, 2025", "https://arxiv.org/abs/2506.12344"),
-]
-
 # The hero: one synthetic card-like number (it fails the Luhn check) at 20 px, redacted four ways.
 DEMO_SIZE, DEMO_KIND, DEMO_SCALE = 20, "digits", 3
 DEMO_ROWS = [("plain", None, None), ("mosaic", "mosaic", 24), ("blur", "blur", 12), ("mosaic64", "mosaic", 64),
@@ -163,16 +140,16 @@ def demo_figure(d: dict) -> str:
     for name, op, param in DEMO_ROWS:
         img = f'<img class="demo-img" src="assets/demo-{name}.png" alt="{e(alt(name, op, param))}" loading="eager">'
         if name == "plain":
-            lab, val = "unredacted <em>· 20 px Liberation Sans</em>", '<span class="muted">the secret</span>'
+            lab, val = "unredacted <em>· 20 px text</em>", '<span class="muted">the secret</span>'
         elif name == "pixelproof":
-            lab = "pixelproof <em>· solid fill, then verify</em>"
+            lab = "pixelproof <em>· solid fill</em>"
             val = pill("safe") if demo_verified() else pill("leaky")
             val = f'<span>verify passed</span>{val}' if demo_verified() else f"<span>verify failed</span>{val}"
         else:
             c = cell(d, op, DEMO_SIZE, DEMO_KIND, param)
             unit = "block" if op == "mosaic" else "sigma"
-            lab = f"{OPS[op][0].lower()} <em>· {unit} {num(param)} px</em>"
-            val = (f'<span>{pct(best(c))} of characters read back</span>{pill(c["verdict"])}' if c
+            lab = f"{op} <em>· {unit} {num(param)} px</em>"
+            val = (f'<span>{pct(best(c))} read back</span>{pill(c["verdict"])}' if c
                    else '<span class="muted">not measured</span>')
         rows.append(f'<div class="demo">{img}<span class="demo-l">{lab}</span><span class="demo-v">{val}</span></div>')
     return (f'<figure class="hero-fig" aria-label="One card-like number redacted four ways">'
@@ -423,12 +400,12 @@ optimistic. {leaky} of {len(mapped)} mapped defaults are leaky for card-like dig
 
 def redactor_section(d: dict) -> str:
     e4, e4b = d.get("e4_redactor", {}), d.get("e4b", {})
-    return f"""<div class="cols2"><div class="prose"><p>Nothing about mosaic or blur can be fixed by choosing a
+    return f"""<div class="prose"><p>Nothing about mosaic or blur can be fixed by choosing a
 stronger setting, so the redactor does not offer one. It covers each secret with one solid colour and checks its own
 work before handing anything back.</p><p>It runs as a command-line tool for images and PDFs, and as a
 <a href="redact.html">page in your browser</a> whose security policy blocks every network request, so the image never
 leaves the machine.</p></div>
-<ol class="steps"><li><span class="step-n">1</span><span><b>Grow.</b> Each box grows until the one-pixel ring
+<ol class="steps steps-grid"><li><span class="step-n">1</span><span><b>Grow.</b> Each box grows until the one-pixel ring
 around it is background, so descenders and anti-aliased edges are covered.</span></li>
 <li><span class="step-n">2</span><span><b>Pad.</b> The width is rounded up over background to a multiple of twice the
 box height, so the box says less about the secret's length.</span></li>
@@ -436,7 +413,7 @@ box height, so the box says less about the secret's length.</span></li>
 rasterised and rebuilt, so no text layer, annotation, thumbnail, metadata, hidden layer or earlier revision survives.</span></li>
 <li><span class="step-n">4</span><span><b>Verify.</b> The output is re-read and checked against a written definition
 of safe: file format, metadata, hidden PDF content, the secret's text anywhere in the file, and every box one solid
-colour with no ink at its edge. Any failure makes the command fail.</span></li></ol></div>
+colour with no ink at its edge. Any failure makes the command fail.</span></li></ol>
 <div class="tiles"><div class="tile"><span class="tile-l">Planted leaks caught (E4)</span>
 <span class="tile-n">{e4.get("flagged", 0)} / {e4.get("planted", 0)}</span><p>documents with a planted leak in
 {e4.get("classes", 0)} classes, from EXIF thumbnails and PDF incremental updates to glyph positions left behind:
@@ -565,7 +542,6 @@ dated in <a href="{BLOB}PLAN.md">PLAN.md</a>.</p><div class="cavs">{items}</div>
 
 
 def reproduce_section(d: dict) -> str:
-    refs = "".join(f'<li>{e(a.rstrip("."))}. <a href="{u}" rel="noopener">{e(t)}</a>. {e(v)}.</li>' for a, t, v, u in PRIOR)
     return f"""<div class="term"><div class="term-bar"><div class="tdots"><i></i><i></i><i></i></div><span class="term-t">
 regenerate every number on this page</span><button class="copy" type="button" data-copy="#cmd-repro">Copy</button></div>
 <pre id="cmd-repro"><span class="p">$ </span>git clone {REPO_URL} &amp;&amp; cd pixelproof
@@ -577,11 +553,7 @@ regenerate every number on this page</span><button class="copy" type="button" da
 <span class="c"># rerun one experiment's stage (the ledger records commit, settings and data hashes)</span>
 <span class="p">$ </span>.venv/bin/python -m experiments.e8_specialist plan</pre></div>
 <p class="fine">Every run in the ledger records its commit, whether the tree was clean, its settings and the hashes of
-its data and weights. The trained models and the training notebooks are attached to the release.</p>
-<h3>Prior work</h3><p class="fine">The attacks are not new: these papers and tools showed pixelation and blur can be
-reversed. pixelproof adds a pre-registered map across every setting for a learned and a search attack, the defaults of
-real tools placed on it, a specialist test of its safest points, and a redactor whose idea of safe is written down and
-tested.</p><ol class="refs">{refs}</ol>"""
+its data and weights. The trained models and their training records are attached to the release.</p>"""
 
 
 # ------------------------------------------------------------------ pages
@@ -616,8 +588,7 @@ on synthetic redacted crops across six fonts, all sizes and JPEG. It is not told
         f'<div class="toc-h">Contents</div><nav>{toc}</nav><div class="toc-note"><span class="dot"></span>Generated from '
         f'<code>results/ledger.jsonl</code>; CI fails on any difference.</div></aside><div class="content">',
         f"""<section class="hero" id="top"><div class="hero-text">
-<div class="eyebrow"><span>Research report</span><span class="sep">&middot;</span><span>Pre-registered</span>
-<span class="sep">&middot;</span><span>v{e(__version__)}</span></div>
+<div class="eyebrow"><span>Personal AI/ML project</span><span class="sep">&middot;</span><span>v{e(__version__)}</span></div>
 <h1>Can pixelated text be read back?</h1>
 <p class="lede">Usually, yes. pixelproof attacked {len(d["map"])} mosaic and blur settings with a search attack and a
 learned one. No mosaic was safe, even with {num(d["ext_top"]["mosaic"])} px blocks. Blur became safe at
