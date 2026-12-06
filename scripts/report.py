@@ -176,25 +176,33 @@ def h5(runs):
                                     f"({pct(k / len(pairs))}; rule >= 75%)")
 
 
-def h6(runs):
+def h6_counts(runs):
+    """(cells leaky on png at 16 px, of those still leaky at JPEG q 50), or None without E1 and E2b."""
     e1, e2b = runs.get("e1"), runs.get("e2b")
     if not (e1 and e2b):
-        return None, NOT_RUN
+        return None
     leaky_png = {(c["cell"]["op"], c["cell"]["param"], c["cell"]["kind"]) for c in cells(e1)
                  if c["cell"]["size"] == 16 and c["verdict"] == "leaky"}
     q50 = {(c["cell"]["op"], c["cell"]["param"], c["cell"]["kind"]): c["verdict"] for c in cells(e2b)
            if c["cell"]["jpeg"] == 50}
-    k = sum(q50[x] == "leaky" for x in leaky_png)
-    if not leaky_png:
+    return len(leaky_png), sum(q50[x] == "leaky" for x in leaky_png)
+
+
+def h6(runs):
+    hc = h6_counts(runs)
+    if hc is None:
+        return None, NOT_RUN
+    n, k = hc
+    if not n:
         return None, "no cell at 16 px is leaky on png"
-    return k / len(leaky_png) >= 0.5, (f"{k} of {len(leaky_png)} cells leaky on png are still leaky at JPEG q 50 "
-                                       f"({pct(k / len(leaky_png))}; rule >= 50%)")
+    return k / n >= 0.5, f"{k} of {n} cells leaky on png are still leaky at JPEG q 50 ({pct(k / n)}; rule >= 50%)"
 
 
-def h7(runs):
+def h7_lift(runs):
+    """(held-out-font lift, dev-font lift, settings) for A2 in E2a, or None (no run, or no eligible setting)."""
     e2a = runs.get("e2a")
     if not e2a:
-        return None, NOT_RUN
+        return None
     from pixelproof import render as R
     lift: dict = {}
     for c in cells(e2a):
@@ -202,23 +210,41 @@ def h7(runs):
         lift.setdefault(k, {})[c["cell"]["font_id"]] = c["a2_verdict"]["lift"]
     eligible = [k for k, v in lift.items() if np.mean([v[f] for f in R.DEV_FONTS]) >= 0.05]
     if not eligible:
-        return None, "no setting has a dev-font lift >= 0.05"
+        return None
     dev = np.mean([np.mean([lift[k][f] for f in R.DEV_FONTS]) for k in eligible])
     held = np.mean([np.mean([lift[k][f] for f in R.HELDOUT_FONTS]) for k in eligible])
+    return float(held), float(dev), len(eligible)
+
+
+def h7(runs):
+    if not runs.get("e2a"):
+        return None, NOT_RUN
+    hl = h7_lift(runs)
+    if hl is None:
+        return None, "no setting has a dev-font lift >= 0.05"
+    held, dev, n = hl
     r = held / dev
-    return r >= 0.7, (f"A2 lift on the held-out fonts {held:.3f} vs dev fonts {dev:.3f} over {len(eligible)} settings: "
+    return r >= 0.7, (f"A2 lift on the held-out fonts {held:.3f} vs dev fonts {dev:.3f} over {n} settings: "
                       f"{pct(r)} retained (rule >= 70%)")
 
 
-def h8(runs):
+def h8_shares(runs):
+    """Share of single-character substitutions that change the mosaic, per block size (E3), or None."""
     e3 = runs.get("e3_information")
     if not e3:
-        return None, NOT_RUN
+        return None
     rows = [c for c in e3["results"]["cells"] if c["cell"]["op"] == "mosaic"]
     shares = {}
     for b in BLOCKS:
         sel = [c for c in rows if c["cell"]["param"] == b]
         shares[b] = sum(c["changed"] for c in sel) / sum(c["substitutions"] for c in sel)
+    return shares
+
+
+def h8(runs):
+    shares = h8_shares(runs)
+    if shares is None:
+        return None, NOT_RUN
     ok = all(v >= 0.9 for v in shares.values())
     return ok, ("share of single-character substitutions that change the mosaic: " +
                 ", ".join(f"{b} px {pct(v)}" for b, v in shares.items()) + " (rule: >= 90% at every block size)")
@@ -432,14 +458,80 @@ def results_md(runs: dict) -> str:
     return "\n".join(L) + "\n"
 
 
+PLAN = ROOT / "PLAN.md"
+EXTENDS = {"H3b": "H3", "H4b": "H4"}
+
+
+def titles(plan: Path = PLAN) -> dict[str, str]:
+    """Each hypothesis's one-line statement, as PLAN.md words it (`- **H1. Statement.** rule ...`)."""
+    import re
+    out = {}
+    for m in re.finditer(r"^- \*\*(H\d+b?)\.(.*?)\*\*", plan.read_text(encoding="utf-8"), re.M):
+        t = m.group(2).strip().rstrip(".")
+        if t:
+            out.setdefault(m.group(1), t)
+    for h, base in EXTENDS.items():
+        out.setdefault(h, f"{out.get(base, base)}, on the extended grid")
+    return out
+
+
+def _cell(c: dict, grid: str) -> dict:
+    return {"op": c["cell"]["op"], "param": c["cell"]["param"], "size": c["cell"]["size"], "kind": c["cell"]["kind"],
+            "verdict": c["verdict"], "a0": round(c["a0"]["char_acc"], 4), "a1": round(c["a1"]["char_acc"], 4),
+            "a2": round(c["a2"]["char_acc"], 4), "grid": grid}
+
+
 def site_data(runs: dict) -> dict:
-    data = {"hypotheses": hypotheses(runs),
+    names = titles()
+    hs = [{**h, "title": names.get(h["id"], "")} for h in hypotheses(runs)]
+    data = {"hypotheses": hs,
             "runs": [{"experiment": n, "commit": r["git"]["commit"]} for n, r in sorted(runs.items())]}
-    e1 = runs.get("e1")
+    e1, e1b = runs.get("e1"), runs.get("e1b")
     if e1:
-        data["map"] = [{"op": c["cell"]["op"], "param": c["cell"]["param"], "size": c["cell"]["size"],
-                        "kind": c["cell"]["kind"], "verdict": c["verdict"], "a0": round(c["a0"]["char_acc"], 4),
-                        "a1": round(c["a1"]["char_acc"], 4), "a2": round(c["a2"]["char_acc"], 4)} for c in cells(e1)]
+        data["map"] = [_cell(c, "e1") for c in cells(e1)] + ([_cell(c, "e1b") for c in cells(e1b)] if e1b else [])
+        data["e1_commit"] = e1["git"]["commit"]
+        data["thresholds"] = [{"op": op, "size": s, "kind": k, "value": v}
+                              for op in ("mosaic", "blur")
+                              for (s, k), v in sorted(thresholds(e1, op, e1b).items())]
+        data["ext_top"] = {op: EXT[op][-1] if e1b else (BLOCKS if op == "mosaic" else SIGMAS)[-1]
+                           for op in ("mosaic", "blur")}
+    if e1b:
+        data["e1b_commit"] = e1b["git"]["commit"]
+    for name in ("e4_redactor", "e4b"):
+        r = runs.get(name)
+        if r:
+            rr = r["results"]
+            data[name] = {"planted": sum(v["n"] for v in rr["leak_classes"].values()),
+                          "flagged": sum(v["flagged"] for v in rr["leak_classes"].values()),
+                          "classes": len(rr["leak_classes"]), "outputs_passed": rr["outputs_passed"],
+                          "outputs_total": rr["outputs_total"], "ink_outside": rr["ink_outside_docs"]}
+    facts = {}
+    hc = h6_counts(runs)
+    if hc and hc[0]:
+        facts["h6_still_leaky"] = round(hc[1] / hc[0], 4)
+    hl = h7_lift(runs)
+    if hl:
+        facts["h7_retained"] = round(hl[0] / hl[1], 4)
+    shares = h8_shares(runs)
+    if shares:
+        facts["h8_block"], facts["h8_changed"] = BLOCKS[-1], round(shares[BLOCKS[-1]], 4)
+    e0 = runs.get("e0_validation")
+    if e0:
+        imp = e0["results"]["b"]["impossible"]
+        facts.update({"e0b_block": e0["results"]["b"]["impossible_block"], "e0b_a1": round(imp["a1"]["char_acc"], 4),
+                      "e0b_a0": round(imp["a0"]["char_acc"], 4), "e0b_commit": e0["git"]["commit"]})
+    data["facts"] = facts
+    e8 = runs.get("e8_specialist")
+    if e8:
+        data["e8"] = {"commit": e8["git"]["commit"], "n": e8["config"]["n"],
+                      "minutes": e8["config"]["minutes_per_target"],
+                      "targets": [{"size": t["size"], "kind": t["kind"], "star": t["star"],
+                                   "rows": [{"param": r["param"], "a0": round(r["a0"]["char_acc"], 4),
+                                             "general": round(r["general"]["char_acc"], 4),
+                                             "general_verdict": r["general"]["verdict"],
+                                             "specialist": round(r["specialist"]["char_acc"], 4),
+                                             "specialist_verdict": r["specialist"]["verdict"]} for r in t["rows"]]}
+                                  for t in e8["results"]["targets"]]}
     e7 = runs.get("e7_tools")
     if e7:
         data["tools"] = [{k: t.get(k) for k in ("tool", "feature", "op", "value", "how", "source", "reason", "grid_value",
