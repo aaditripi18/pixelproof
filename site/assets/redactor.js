@@ -103,6 +103,18 @@
     canvas = $("canvas");
     ctx = canvas.getContext("2d", { willReadFrequently: true });
     $("file").addEventListener("change", function (e) { load(e.target.files[0]); });
+    var drop = $("drop");
+    if (drop) {
+      ["dragenter", "dragover"].forEach(function (t) {
+        drop.addEventListener(t, function (e) { e.preventDefault(); drop.classList.add("over"); });
+      });
+      ["dragleave", "drop"].forEach(function (t) {
+        drop.addEventListener(t, function (e) { e.preventDefault(); drop.classList.remove("over"); });
+      });
+      drop.addEventListener("drop", function (e) {
+        if (e.dataTransfer && e.dataTransfer.files.length) load(e.dataTransfer.files[0]);
+      });
+    }
     canvas.addEventListener("pointerdown", function (e) {
       if (!img) return;
       canvas.setPointerCapture(e.pointerId);

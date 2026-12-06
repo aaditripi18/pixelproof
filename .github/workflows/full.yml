@@ -37,8 +37,9 @@ jobs:
           python scripts/fetch.py --only census1990_names
       - name: Tests
         run: python -m pytest -q -rs
-      - name: RESULTS.md and site data match the ledger
+      - name: RESULTS.md and the site match the ledger
         shell: bash
         run: |
           python scripts/report.py
-          git diff --exit-code docs/RESULTS.md site/data.json
+          python scripts/build_site.py
+          git diff --exit-code docs/RESULTS.md site/

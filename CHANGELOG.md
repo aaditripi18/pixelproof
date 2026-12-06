@@ -1,6 +1,26 @@
 # Changelog
 
-## Unreleased
+## 1.0.0 (2026-12-06)
+
+Results: every experiment in PLAN.md has run. 19 hypotheses: 8 supported, 7 not
+supported, 4 not judged. See docs/FINDINGS.md.
+
+- E1 (256 cells) and E1b (112 heavier cells): no mosaic cell is safe up to
+  64 px blocks; blur has five thresholds on the extended grid.
+- E2a (unknown fonts), E2b (JPEG), E3 (information kept), E4 and E4b (the
+  redactor and its verifier), E6 (length), E7 (real tools' defaults).
+- E8 (amendment 2026-12-05): a specialist fine-tuned at each of the five blur
+  thresholds; 0 of 5 stay safe, 2 become leaky (H14 not supported). Trained on
+  a friend's Kaggle account from pinned code; hashes in the ledger.
+- docs/FINDINGS.md: what was found, every caveat with what was done about it,
+  and data provenance.
+- tests/test_results.py pins every verdict and headline number to the ledger.
+- Site rebuilt in the leakcheck and Pedigree design: safety map, specialist
+  chart, tools' defaults, hypotheses with filters, caveats, reproduce. Fonts
+  (Inter, Newsreader, JetBrains Mono, SIL OFL) served from the site, so it still
+  loads nothing from elsewhere. Hero images made by pixelproof's own operators
+  and redactor. The browser redactor accepts dropped files.
+- Prior work re-checked 2026-12-06; added Bräunlein (2022) and Zhai et al. (2025).
 
 - Security: needs Python 3.11 or newer and Pillow 13 or newer. Python 3.10 can
   only get Pillow 12.3.0, which has 42 known advisories (pip-audit, 2026-12-01).
